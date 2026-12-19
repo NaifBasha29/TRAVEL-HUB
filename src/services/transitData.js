@@ -215,3 +215,69 @@ export function getCmrlFareINR(cmrl, fromIdx, toIdx) {
   const fare = row[toIdx];
   return Number.isFinite(fare) ? fare : null;
 }
+
+/**
+ * Searches local CMRL Metro and Suburban/MRTS stations offline.
+ * Exact and prefix matches rank before substring matches.
+ */
+export function searchLocalStations(
+  { cmrl, suburban },
+  query,
+  { limit = 6, metroLabel = 'Metro station', suburbanLabel = 'Suburban station' } = {}
+) {
+  const q = String(query || '').trim().toLowerCase();
+  if (!q) {
+    return [];
+  }
+
+  const scored = [];
+  const collect = (feed, kind, labelText) => {
+    if (!feed || !Array.isArray(feed.stations)) {
+      return;
+    }
+    for (const [code, name, lat, lon] of feed.stations) {
+      const nameLower = String(name || '').toLowerCase();
+      const codeLower = String(code || '').toLowerCase();
+      let rank = 99;
+      if (nameLower === q || codeLower === q) {
+        rank = 0;
+      } else if (nameLower.startsWith(q)) {
+        rank = 1;
+      } else if (nameLower.includes(` ${q}`)) {
+        rank = 2;
+      } else if (nameLower.includes(q)) {
+        rank = 3;
+      } else if (codeLower.startsWith(q)) {
+        rank = 4;
+      }
+      if (rank === 99) {
+        continue;
+      }
+      scored.push({
+        rank,
+        kindRank: kind === 'metro' ? 0 : 1,
+        place: {
+          id: `station:${kind}:${code}`,
+          name,
+          context: labelText,
+          label: name,
+          lat,
+          lon,
+          isLocalStation: true,
+          stationMode: kind,
+        },
+      });
+    }
+  };
+
+  collect(cmrl, 'metro', metroLabel);
+  collect(suburban, 'suburban', suburbanLabel);
+
+  scored.sort((a, b) => {
+    if (a.rank !== b.rank) return a.rank - b.rank;
+    if (a.kindRank !== b.kindRank) return a.kindRank - b.kindRank;
+    return a.place.name.localeCompare(b.place.name);
+  });
+
+  return scored.slice(0, limit).map((entry) => entry.place);
+}

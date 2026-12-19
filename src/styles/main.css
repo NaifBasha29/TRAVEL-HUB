@@ -1547,6 +1547,21 @@ a.essential-card:hover {
     color: var(--color-muted);
 }
 
+.autocomplete-option__context--station {
+    color: var(--color-primary-dark);
+    font-weight: 500;
+}
+
+.autocomplete-note {
+    padding: 0.55rem 0.8rem;
+    font-size: 0.78rem;
+    line-height: 1.35;
+    color: #92400e;
+    background: var(--color-warning-soft);
+    border-top: 1px solid #fcd34d;
+    border-radius: 0 0 0.45rem 0.45rem;
+}
+
 .autocomplete-status {
     padding: 0.75rem 0.85rem;
     font-size: 0.875rem;

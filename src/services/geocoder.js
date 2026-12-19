@@ -1,6 +1,7 @@
 import { APP_CONFIG } from '../config/app.js';
 
 const queryCache = new Map();
+let photonBlockedUntil = 0;
 
 function normalizeQuery(query) {
   return String(query || '').trim().toLowerCase();
@@ -69,6 +70,19 @@ function createGeocoderError(code, message) {
   return err;
 }
 
+export function isPhotonInCooldown() {
+  return Date.now() < photonBlockedUntil;
+}
+
+export function resetGeocoderCooldown() {
+  photonBlockedUntil = 0;
+}
+
+function startPhotonCooldown() {
+  const cooldownMs = APP_CONFIG.geocoder.cooldownMs ?? 60000;
+  photonBlockedUntil = Date.now() + cooldownMs;
+}
+
 export async function searchPlaces(query, { signal } = {}) {
   const {
     baseUrl,
@@ -76,6 +90,7 @@ export async function searchPlaces(query, { signal } = {}) {
     requestLimit,
     displayLimit,
     lang,
+    timeoutMs = 5000,
   } = APP_CONFIG.geocoder;
   const trimmed = String(query || '').trim();
   if (trimmed.length < minQueryLength) {
@@ -87,6 +102,10 @@ export async function searchPlaces(query, { signal } = {}) {
     return queryCache.get(cacheKey).slice(0, displayLimit);
   }
 
+  if (isPhotonInCooldown()) {
+    throw createGeocoderError('COOLDOWN', 'Place search temporarily skipped after failure.');
+  }
+
   const url = new URL(baseUrl);
   url.searchParams.set('q', trimmed);
   url.searchParams.set('lat', String(APP_CONFIG.city.center.lat));
@@ -94,24 +113,49 @@ export async function searchPlaces(query, { signal } = {}) {
   url.searchParams.set('limit', String(requestLimit));
   url.searchParams.set('lang', lang);
 
+  // Abort Photon quickly on mobile blackhole timeouts while distinguishing user aborts.
+  const controller = new AbortController();
+  let timedOut = false;
+  const onCallerAbort = () => controller.abort();
+  if (signal) {
+    if (signal.aborted) {
+      const abortErr = new Error('Search aborted');
+      abortErr.name = 'AbortError';
+      throw abortErr;
+    }
+    signal.addEventListener('abort', onCallerAbort, { once: true });
+  }
+  const timerId = setTimeout(() => {
+    timedOut = true;
+    controller.abort();
+  }, timeoutMs);
+
   let response;
   try {
     response = await fetch(url.toString(), {
       method: 'GET',
       headers: { Accept: 'application/json' },
-      signal,
+      signal: controller.signal,
     });
   } catch (err) {
-    if (err && err.name === 'AbortError') {
+    if (!timedOut && (err?.name === 'AbortError' || signal?.aborted)) {
       throw err;
     }
+    startPhotonCooldown();
     throw createGeocoderError('NETWORK_ERROR', 'Unable to reach place search service.');
+  } finally {
+    clearTimeout(timerId);
+    if (signal) {
+      signal.removeEventListener('abort', onCallerAbort);
+    }
   }
 
   if (response.status === 429) {
+    startPhotonCooldown();
     throw createGeocoderError('RATE_LIMITED', 'Place search rate limit reached.');
   }
   if (!response.ok) {
+    startPhotonCooldown();
     throw createGeocoderError('NETWORK_ERROR', `Place search failed with status ${response.status}.`);
   }
 
@@ -119,6 +163,7 @@ export async function searchPlaces(query, { signal } = {}) {
   try {
     data = await response.json();
   } catch {
+    startPhotonCooldown();
     throw createGeocoderError('NETWORK_ERROR', 'Invalid response from place search service.');
   }
 

@@ -28,6 +28,7 @@ import {
   getChennaiDateParts,
   isFeedValidOnDate,
   loadAllTransitData,
+  searchLocalStations,
 } from './services/transitData.js';
 import { planTransitRoutes } from './services/transitRouter.js';
 import { createAutocomplete } from './ui/autocomplete.js';
@@ -948,12 +949,25 @@ function initAppFeatures() {
     });
   }
 
+  const searchLocalStationsLazy = async (query) => {
+    try {
+      const data = await ensureTransitLoaded();
+      return searchLocalStations(data, query, {
+        metroLabel: t('autocomplete.stationMetro'),
+        suburbanLabel: t('autocomplete.stationSuburban'),
+      });
+    } catch {
+      return [];
+    }
+  };
+
   const fromAutocomplete = fromInput && fromList
     ? createAutocomplete({
       inputEl: fromInput,
       listEl: fromList,
       clearBtnEl: fromClear,
       idPrefix: 'from',
+      searchLocal: searchLocalStationsLazy,
       onSelect: (place) => {
         selectedPlaces.from = place;
         routeMap?.clearTransitMarkers();
@@ -969,6 +983,7 @@ function initAppFeatures() {
       listEl: toList,
       clearBtnEl: toClear,
       idPrefix: 'to',
+      searchLocal: searchLocalStationsLazy,
       onSelect: (place) => {
         selectedPlaces.to = place;
         routeMap?.clearTransitMarkers();

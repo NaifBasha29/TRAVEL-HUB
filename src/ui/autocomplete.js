@@ -1,6 +1,34 @@
 import { APP_CONFIG } from '../config/app.js';
 import { t } from '../i18n/strings.js';
-import { searchPlaces } from '../services/geocoder.js';
+import { isPhotonInCooldown, searchPlaces } from '../services/geocoder.js';
+import { haversineMeters } from '../services/transitData.js';
+
+function normalizeStationStem(name) {
+  return String(name || '')
+    .toLowerCase()
+    .replace(/\b(metro station|railway station|suburban station|mrts station|metro|station|jn\.?|junction)\b/g, ' ')
+    .replace(/[^a-z0-9]+/g, ' ')
+    .trim();
+}
+
+function isDuplicateOfStation(photonPlace, localStations) {
+  const pName = String(photonPlace.name || '').trim().toLowerCase();
+  const pStem = normalizeStationStem(photonPlace.name);
+
+  for (const st of localStations) {
+    const sName = String(st.name || '').trim().toLowerCase();
+    const sStem = normalizeStationStem(st.name);
+    const dist = haversineMeters(photonPlace.lat, photonPlace.lon, st.lat, st.lon);
+
+    if (pName === sName && dist < 1000) {
+      return true;
+    }
+    if (pStem && sStem && pStem === sStem && dist < 400) {
+      return true;
+    }
+  }
+  return false;
+}
 
 export function createAutocomplete({
   inputEl,
@@ -8,6 +36,7 @@ export function createAutocomplete({
   clearBtnEl,
   idPrefix,
   onSelect,
+  searchLocal = null,
 }) {
   let debounceTimer = null;
   let activeController = null;
@@ -91,8 +120,8 @@ export function createAutocomplete({
     onSelect?.(place);
   }
 
-  function renderResults(results) {
-    if (results.length === 0) {
+  function renderResults(results, { footerNote = null } = {}) {
+    if (results.length === 0 && !footerNote) {
       renderStatus(t('autocomplete.empty'));
       return;
     }
@@ -116,7 +145,9 @@ export function createAutocomplete({
 
       if (place.context) {
         const ctxEl = document.createElement('span');
-        ctxEl.className = 'autocomplete-option__context';
+        ctxEl.className = place.isLocalStation
+          ? 'autocomplete-option__context autocomplete-option__context--station'
+          : 'autocomplete-option__context';
         ctxEl.textContent = place.context;
         item.appendChild(ctxEl);
       }
@@ -132,6 +163,14 @@ export function createAutocomplete({
       listEl.appendChild(item);
     });
 
+    if (footerNote) {
+      const noteEl = document.createElement('li');
+      noteEl.className = 'autocomplete-note';
+      noteEl.setAttribute('role', 'presentation');
+      noteEl.textContent = footerNote;
+      listEl.appendChild(noteEl);
+    }
+
     listEl.hidden = false;
     inputEl.setAttribute('aria-expanded', 'true');
   }
@@ -145,13 +184,47 @@ export function createAutocomplete({
 
     renderStatus(t('autocomplete.searching'));
 
+    let localMatches = [];
+    if (typeof searchLocal === 'function') {
+      try {
+        localMatches = await searchLocal(query);
+      } catch {
+        localMatches = [];
+      }
+      if (activeController !== controller) {
+        return;
+      }
+    }
+
+    // Never hammer Photon after a failure: honour the 60s cooldown immediately.
+    if (isPhotonInCooldown()) {
+      activeController = null;
+      if (localMatches.length > 0) {
+        renderResults(localMatches, { footerNote: t('autocomplete.stationsOnlyNote') });
+      } else {
+        renderStatus(t('autocomplete.networkError'), true);
+      }
+      return;
+    }
+
+    // Show offline-ready station matches right away while Photon loads.
+    if (localMatches.length > 0) {
+      renderResults(localMatches, { footerNote: t('autocomplete.loadingMore') });
+    }
+
     try {
-      const results = await searchPlaces(query, { signal: controller.signal });
+      const photonResults = await searchPlaces(query, { signal: controller.signal });
       if (activeController !== controller) {
         return;
       }
       activeController = null;
-      renderResults(results);
+
+      const dedupedPhoton = photonResults.filter(
+        (place) => !isDuplicateOfStation(place, localMatches)
+      );
+      const maxTotal = Math.max(APP_CONFIG.geocoder.displayLimit, localMatches.length + 2);
+      const merged = [...localMatches, ...dedupedPhoton].slice(0, maxTotal);
+      renderResults(merged);
     } catch (err) {
       if (err && err.name === 'AbortError') {
         return;
@@ -160,6 +233,11 @@ export function createAutocomplete({
         return;
       }
       activeController = null;
+
+      if (localMatches.length > 0) {
+        renderResults(localMatches, { footerNote: t('autocomplete.stationsOnlyNote') });
+        return;
+      }
       const key = err && err.code === 'RATE_LIMITED'
         ? 'autocomplete.rateLimited'
         : 'autocomplete.networkError';

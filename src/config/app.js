@@ -32,6 +32,8 @@ export const APP_CONFIG = {
     lang: 'en',
     countryCode: 'IN',
     maxCacheEntries: 50,
+    timeoutMs: 5000,
+    cooldownMs: 60000,
   },
   geolocation: {
     timeoutMs: 10000,
