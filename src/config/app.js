@@ -33,6 +33,23 @@ export const APP_CONFIG = {
     countryCode: 'IN',
     maxCacheEntries: 50,
   },
+  geolocation: {
+    timeoutMs: 10000,
+    maximumAgeMs: 120000,
+    enableHighAccuracy: false,
+    approximateAccuracyMeters: 1000,
+  },
+  weather: {
+    baseUrl: 'https://api.open-meteo.com/v1/forecast',
+    cacheKey: 'transporthub.weather.v1',
+    cacheTtlMs: 15 * 60 * 1000,
+    staleMaxAgeMs: 3 * 60 * 60 * 1000,
+    maxCacheEntries: 5,
+    coordDecimals: 2,
+    rainWarningThresholdPct: 60,
+    rainLookaheadHours: 3,
+    attributionUrl: 'https://open-meteo.com/',
+  },
   emergencyNumbers: [
     { number: '112', labelKey: 'emergency.all', priority: true },
     { number: '100', labelKey: 'emergency.police' },
@@ -44,8 +61,8 @@ export const APP_CONFIG = {
   features: {
     mapAndSearch: true,   // Phase 1a
     liveRouting: false,   // Phase 1b (needs VPS + ORS key)
-    nearbyStops: false,   // Phase 2
-    liveWeather: false,   // Phase 2
+    liveWeather: true,    // Phase 2 (Open-Meteo)
+    nearbyStops: false,   // Deferred to Phase 5 static Chennai GTFS
     auth: false,          // Phase 3
     safetyReports: false, // Phase 4
     gtfsData: false,      // Phase 5

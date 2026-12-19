@@ -2,7 +2,7 @@
 
 A free, non-commercial, open-source public transit companion for daily commuters in **Chennai, India** — built and operated at ₹0 cost.
 
-> **Status:** Early development (Phase 1a complete). The Route Planner includes an interactive Chennai map (MapLibre GL JS + OpenFreeMap) and Photon place search with From/To markers; routing, weather, accounts, safety reporting, and Chennai GTFS schedules arrive in Phases 1b–5.
+> **Status:** Early development (Phase 2 complete). The app now includes an interactive Chennai map (MapLibre GL JS + OpenFreeMap), Photon place search, opt-in Geolocation, live Open-Meteo weather (15-min cache, max 5 rounded-coord entries, `< 3h` stale fallback), and a 3-hour rain warning on the Route Planner. Nearby stops wait for Phase 5 static Chennai GTFS data (public Overpass API is not called directly from phones).
 
 ## Architecture
 
@@ -23,6 +23,8 @@ Requires **Node.js 20.19+ or 22.12+**.
 npm install
 npm run dev
 ```
+
+To test Geolocation on a real phone over the same Wi-Fi LAN (`npm run dev -- --host`), `@vitejs/plugin-basic-ssl` serves the dev server over HTTPS (required by browsers for Geolocation). **Accept the certificate warning once on your phone.** `npm run preview` stays plain HTTP and `npm run build` emits clean static files.
 
 Build and preview:
 

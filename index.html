@@ -105,6 +105,40 @@
                 </div>
             </section>
 
+            <section class="home-weather-card" aria-labelledby="homeWeatherHeading">
+                <div class="home-weather-top">
+                    <div class="home-weather-main">
+                        <span class="home-weather-icon" aria-hidden="true">
+                            <i id="homeWeatherIcon" class="fas fa-cloud"></i>
+                        </span>
+                        <div>
+                            <h2 id="homeWeatherHeading" class="sr-only">Weather Conditions</h2>
+                            <div class="home-weather-temp-row">
+                                <span id="homeWeatherTemp" class="home-weather-temp">--°C</span>
+                                <span id="homeWeatherCondition" class="home-weather-condition">Loading weather…</span>
+                            </div>
+                            <p id="homeWeatherMeta" class="home-weather-meta">Chennai (default)</p>
+                        </div>
+                    </div>
+                    <button type="button" id="homeUseLocationBtn" class="location-btn">
+                        <i class="fas fa-location-crosshairs" aria-hidden="true"></i>
+                        <span>Use my location</span>
+                    </button>
+                </div>
+                <div id="homeWeatherDetails" class="home-weather-details">
+                    <span class="weather-detail-pill">
+                        <i class="fas fa-wind" aria-hidden="true"></i>
+                        <span id="homeWeatherWind">-- km/h</span>
+                    </span>
+                    <span class="weather-detail-pill">
+                        <i class="fas fa-droplet" aria-hidden="true"></i>
+                        <span id="homeWeatherHumidity">--%</span>
+                    </span>
+                    <a class="weather-attribution-link" href="https://open-meteo.com/" target="_blank" rel="noopener noreferrer">Weather data by Open-Meteo</a>
+                </div>
+                <div id="homeLocationStatus" class="location-status" aria-live="polite" hidden></div>
+            </section>
+
             <section class="quick-actions" aria-labelledby="quickActionsHeading">
                 <h2 id="quickActionsHeading">Quick Actions</h2>
                 <div class="actions-grid">
@@ -116,7 +150,7 @@
                     <button type="button" class="action-card" data-action="nearby-stops">
                         <i class="fas fa-map-pin" aria-hidden="true"></i>
                         <h3>Nearby Stops</h3>
-                        <p>Location-based stops arrive in Phase 2</p>
+                        <p>Waits for Phase 5 Chennai GTFS data</p>
                     </button>
                     <button type="button" class="action-card" data-action="view-transport">
                         <i class="fas fa-broadcast-tower" aria-hidden="true"></i>
@@ -175,13 +209,24 @@
 
                 <article class="transport-card weather-widget">
                     <div class="transport-header">
-                        <i class="fas fa-cloud-sun" aria-hidden="true"></i>
+                        <i id="transportWeatherIcon" class="fas fa-cloud" aria-hidden="true"></i>
                         <h3>Weather Conditions</h3>
                     </div>
                     <div class="weather-info">
-                        <span class="temperature">--°C</span>
-                        <span class="condition">Not connected yet</span>
-                        <p class="weather-note">Live weather via Open-Meteo arrives in Phase 2.</p>
+                        <span id="transportWeatherTemp" class="temperature">--°C</span>
+                        <span id="transportWeatherCondition" class="condition">Loading weather…</span>
+                        <p id="transportWeatherMeta" class="weather-note">Chennai (default)</p>
+                        <div class="weather-details">
+                            <div class="weather-item">
+                                <i class="fas fa-wind" aria-hidden="true"></i>
+                                <span id="transportWeatherWind">-- km/h</span>
+                            </div>
+                            <div class="weather-item">
+                                <i class="fas fa-droplet" aria-hidden="true"></i>
+                                <span id="transportWeatherHumidity">--%</span>
+                            </div>
+                        </div>
+                        <a class="weather-attribution-link weather-attribution-link--light" href="https://open-meteo.com/" target="_blank" rel="noopener noreferrer">Weather data by Open-Meteo</a>
                     </div>
                 </article>
 
@@ -267,7 +312,13 @@
             <div class="planner-container">
                 <form class="planner-form" id="plannerForm" novalidate>
                     <div class="form-group">
-                        <label for="fromLocation">From</label>
+                        <div class="label-row">
+                            <label for="fromLocation">From</label>
+                            <button type="button" id="plannerUseLocationBtn" class="location-btn location-btn--compact">
+                                <i class="fas fa-location-crosshairs" aria-hidden="true"></i>
+                                <span>Use my location</span>
+                            </button>
+                        </div>
                         <div class="autocomplete">
                             <input
                                 type="text"
@@ -283,6 +334,7 @@
                             <button type="button" id="fromClear" class="autocomplete-clear" aria-label="Clear starting point" hidden>&times;</button>
                             <ul id="fromResults" class="autocomplete-list" role="listbox" aria-label="Starting point suggestions" hidden></ul>
                         </div>
+                        <div id="plannerLocationStatus" class="location-status" aria-live="polite" hidden></div>
                     </div>
 
                     <div class="swap-row">
@@ -340,6 +392,14 @@
                 </form>
 
                 <div class="planner-output">
+                    <div id="rainWarningBanner" class="rain-warning" role="status" aria-live="polite" hidden>
+                        <i class="fas fa-cloud-showers-heavy" aria-hidden="true"></i>
+                        <div class="rain-warning__content">
+                            <p id="rainWarningText"></p>
+                            <a class="weather-attribution-link weather-attribution-link--amber" href="https://open-meteo.com/" target="_blank" rel="noopener noreferrer">Weather data by Open-Meteo</a>
+                        </div>
+                    </div>
+
                     <div class="planner-map-card">
                         <div class="planner-map-stage">
                             <div id="plannerMap" class="planner-map" role="region" aria-label="Interactive Chennai map"></div>
@@ -401,7 +461,7 @@
                     </div>
                     <div class="preference-item">
                         <label for="prefShareLocation">
-                            <input type="checkbox" id="prefShareLocation"> Allow location for nearby stops (Phase 2)
+                            <input type="checkbox" id="prefShareLocation"> Allow location for weather &amp; planner
                         </label>
                     </div>
                     <div class="preference-item preference-item--select">
@@ -430,7 +490,7 @@
     <footer class="app-footer">
         <div class="app-footer-inner">
             <p><strong>TransportHub</strong> — Free, non-commercial, open-source Chennai transit companion (MIT Licence).</p>
-            <p>Attributions: © OpenStreetMap contributors · OpenFreeMap · Photon. Planned: Open-Meteo (Phase 2) · Verified Chennai GTFS data (Phase 5). Privacy Policy arrives in Phase 7.</p>
+            <p>Attributions: © OpenStreetMap contributors · OpenFreeMap · Photon · <a class="footer-link" href="https://open-meteo.com/" target="_blank" rel="noopener noreferrer">Open-Meteo</a>. Planned: Verified Chennai GTFS data (Phase 5). Privacy Policy arrives in Phase 7.</p>
         </div>
     </footer>
 

@@ -15,8 +15,8 @@ TransportHub is a vanilla HTML / CSS / JavaScript web app built with Vite ES mod
 | Login | Honest Phase 3 notice modal (no fake login); Guest Mode active |
 | Route Planner | Real Chennai map (OpenFreeMap + MapLibre GL JS) & Photon autocomplete with India filtering and From/To markers; turn-by-turn routing arrives in Phase 1b |
 | Bus, metro & suburban rail | Honest empty states for MTC / CMRL / SRR (Phase 5 GTFS) |
-| Weather | `--°C` / "Not connected yet" (Phase 2 Open-Meteo) |
-| Nearby Stops | Honest Phase 2 notice (no fake "Found 8 stops") |
+| Weather | Live Open-Meteo weather (2-decimal rounded coords, 15-min cache / max 5 entries, `< 3h` stale fallback) + 3-hour rain warning on Planner |
+| Nearby Stops | Honest Phase 5 notice (deferred to static Chennai GTFS; no direct public Overpass API calls from phones) |
 | Home stats | Removed fabricated stats; replaced with honest Chennai Essentials (`112`, `₹0`, Guest Mode) |
 | Emergency numbers | Indian `tel:` numbers (`112`, `100`, `101`, `108`, `181`, `1098`) + `112` disclaimer |
 | Prices | `formatFareINR()` helper ready for `₹` fares |
@@ -127,10 +127,12 @@ TransportHub is a vanilla HTML / CSS / JavaScript web app built with Vite ES mod
 - [ ] OpenRouteService walking / driving routes drawn on the map with step-by-step instructions, total time, and arrival time
 - [ ] Mode filter buttons (`All`, `Bus`, `Metro`, `Walk`) and friendly error/offline states
 
-### Phase 2 – Location, nearby stops & weather (1 week)
-- [ ] Ask for location permission; handle Allow and Deny cleanly
-- [ ] Nearby Stops (~500 m) on a map (from Chennai GTFS or OpenStreetMap)
-- [ ] Real Open-Meteo weather (cached via `/api/weather`) + monsoon rain warning
+### Phase 2 – Location, nearby stops & weather
+- [x] Opt-in `"Use my location"` on Home and Planner (never requested on load; respects `"Allow location"` preference; handles Allow / Deny with lock-icon instructions / Unavailable / Timeout)
+- [x] `@vitejs/plugin-basic-ssl` enabled only on `npm run dev` for HTTPS phone testing over LAN
+- [x] Live Open-Meteo weather (2-decimal rounded coords, 15-min `localStorage` cache, max 5 entries FIFO, `< 3h` stale fallback, `"Weather data by Open-Meteo"` attribution)
+- [x] 3-hour rain warning banner on Route Planner (`>= 60%` precipitation probability)
+- [x] Nearby Stops decision: **deferred to Phase 5 static Chennai GTFS** (public Overpass API policy & Indian Carrier-NAT shared-IP limits make direct mobile queries unsuitable)
 
 ### Phase 3 – Real accounts (1–2 weeks)
 - [ ] Create free Supabase project (guest-first; Email + Google Sign-In)
@@ -158,7 +160,7 @@ TransportHub is a vanilla HTML / CSS / JavaScript web app built with Vite ES mod
 ### Phase 7 – Testing & launch (1 week)
 - [ ] Test on real Android phones and an iPhone on slow mobile data
 - [ ] Audit Supabase RLS and verify zero secret keys exist in frontend bundles
-- [ ] Add Privacy Policy page and full data attributions — **must disclose that search text is sent to Photon (komoot) and map tiles load from OpenFreeMap**
+- [ ] Add Privacy Policy page and full data attributions — **must disclose that search text is sent to Photon (komoot), map tiles load from OpenFreeMap, and rounded coordinates (~1 km) are sent to Open-Meteo**
 - [ ] Deploy on Google Cloud VPS (Nginx + Let's Encrypt HTTPS + helper API), with Netlify ready as backup
 - [ ] 10–20 commuter pilot in Chennai; fix reported issues
 

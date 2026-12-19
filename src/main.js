@@ -3,6 +3,8 @@ import { APP_CONFIG } from './config/app.js';
 import { t } from './i18n/strings.js';
 import { loadPreferences, updatePreference } from './state/preferences.js';
 import { createRouteMap } from './services/map.js';
+import { getCurrentPosition } from './services/location.js';
+import { describeWeatherCode, fetchWeather } from './services/weather.js';
 import { createAutocomplete } from './ui/autocomplete.js';
 import { initNavigation, showPage } from './ui/navigation.js';
 import { initAuthModal } from './ui/modal.js';
@@ -18,6 +20,10 @@ const MODE_LABEL_KEYS = {
 let routeMap = null;
 let mapInitPromise = null;
 let mapUnavailable = false;
+let userLocation = null;
+let weatherRequestId = 0;
+let locatingInProgress = false;
+
 const selectedPlaces = {
   from: null,
   to: null,
@@ -61,6 +67,191 @@ function applyModeToButtons(mode) {
     btn.classList.toggle('active', isSelected);
     btn.setAttribute('aria-pressed', String(isSelected));
   });
+}
+
+function formatClockTime(timestampMs) {
+  try {
+    return new Intl.DateTimeFormat('en-IN', {
+      hour: 'numeric',
+      minute: '2-digit',
+    }).format(new Date(timestampMs));
+  } catch {
+    return '';
+  }
+}
+
+function updateRainWarning(weather) {
+  const banner = document.getElementById('rainWarningBanner');
+  const textEl = document.getElementById('rainWarningText');
+  if (!banner || !textEl) {
+    return;
+  }
+
+  if (weather && weather.shouldWarnRain && Number.isFinite(weather.maxRainProbNext3h)) {
+    textEl.textContent = t('weather.rainWarning', {
+      pct: Math.round(weather.maxRainProbNext3h),
+    });
+    banner.hidden = false;
+  } else {
+    textEl.textContent = '';
+    banner.hidden = true;
+  }
+}
+
+function renderWeatherUnavailable(isDefaultLocation) {
+  const locationText = isDefaultLocation ? t('weather.locationDefault') : t('location.myLocationName');
+  const homeIcon = document.getElementById('homeWeatherIcon');
+  const homeTemp = document.getElementById('homeWeatherTemp');
+  const homeCond = document.getElementById('homeWeatherCondition');
+  const homeMeta = document.getElementById('homeWeatherMeta');
+  const homeWind = document.getElementById('homeWeatherWind');
+  const homeHumidity = document.getElementById('homeWeatherHumidity');
+
+  const trIcon = document.getElementById('transportWeatherIcon');
+  const trTemp = document.getElementById('transportWeatherTemp');
+  const trCond = document.getElementById('transportWeatherCondition');
+  const trMeta = document.getElementById('transportWeatherMeta');
+  const trWind = document.getElementById('transportWeatherWind');
+  const trHumidity = document.getElementById('transportWeatherHumidity');
+
+  if (homeIcon) homeIcon.className = 'fas fa-cloud';
+  if (homeTemp) homeTemp.textContent = '--°C';
+  if (homeCond) homeCond.textContent = t('weather.unavailable');
+  if (homeMeta) homeMeta.textContent = `${locationText} · ${t('weather.unavailableHint')}`;
+  if (homeWind) homeWind.textContent = t('weather.windUnit', { value: '--' });
+  if (homeHumidity) homeHumidity.textContent = t('weather.humidityUnit', { value: '--' });
+
+  if (trIcon) trIcon.className = 'fas fa-cloud';
+  if (trTemp) trTemp.textContent = '--°C';
+  if (trCond) trCond.textContent = t('weather.unavailable');
+  if (trMeta) trMeta.textContent = `${locationText} · ${t('weather.unavailableHint')}`;
+  if (trWind) trWind.textContent = t('weather.windUnit', { value: '--' });
+  if (trHumidity) trHumidity.textContent = t('weather.humidityUnit', { value: '--' });
+
+  updateRainWarning(null);
+}
+
+function renderWeather(weather, isDefaultLocation) {
+  const { labelKey, iconClass } = describeWeatherCode(weather.weatherCode);
+  const conditionText = t(labelKey);
+  const locationText = isDefaultLocation
+    ? t('weather.locationDefault')
+    : t('weather.locationNearYou', { lat: weather.latStr, lon: weather.lonStr });
+  const timeText = formatClockTime(weather.fetchedAt);
+  const statusText = weather.isStale
+    ? t('weather.staleUpdatedAt', { time: timeText })
+    : t('weather.updatedAt', { time: timeText });
+  const metaLine = `${locationText} · ${statusText}`;
+  const windText = t('weather.windUnit', {
+    value: weather.windKmh !== null ? weather.windKmh : '--',
+  });
+  const humidityText = t('weather.humidityUnit', {
+    value: weather.humidityPct !== null ? weather.humidityPct : '--',
+  });
+  const tempText = `${weather.temperatureC}°C`;
+
+  const homeIcon = document.getElementById('homeWeatherIcon');
+  const homeTemp = document.getElementById('homeWeatherTemp');
+  const homeCond = document.getElementById('homeWeatherCondition');
+  const homeMeta = document.getElementById('homeWeatherMeta');
+  const homeWind = document.getElementById('homeWeatherWind');
+  const homeHumidity = document.getElementById('homeWeatherHumidity');
+
+  const trIcon = document.getElementById('transportWeatherIcon');
+  const trTemp = document.getElementById('transportWeatherTemp');
+  const trCond = document.getElementById('transportWeatherCondition');
+  const trMeta = document.getElementById('transportWeatherMeta');
+  const trWind = document.getElementById('transportWeatherWind');
+  const trHumidity = document.getElementById('transportWeatherHumidity');
+
+  if (homeIcon) homeIcon.className = iconClass;
+  if (homeTemp) homeTemp.textContent = tempText;
+  if (homeCond) homeCond.textContent = conditionText;
+  if (homeMeta) homeMeta.textContent = metaLine;
+  if (homeWind) homeWind.textContent = windText;
+  if (homeHumidity) homeHumidity.textContent = humidityText;
+
+  if (trIcon) trIcon.className = iconClass;
+  if (trTemp) trTemp.textContent = tempText;
+  if (trCond) trCond.textContent = conditionText;
+  if (trMeta) trMeta.textContent = metaLine;
+  if (trWind) trWind.textContent = windText;
+  if (trHumidity) trHumidity.textContent = humidityText;
+
+  updateRainWarning(weather);
+}
+
+async function refreshWeather(targetCoords = null) {
+  const requestId = ++weatherRequestId;
+  const isDefault = !targetCoords;
+  const coords = targetCoords || APP_CONFIG.city.center;
+
+  try {
+    const weather = await fetchWeather(coords.lat, coords.lon);
+    if (requestId !== weatherRequestId) {
+      return;
+    }
+    renderWeather(weather, isDefault);
+  } catch (err) {
+    if (err && err.name === 'AbortError') {
+      return;
+    }
+    if (requestId !== weatherRequestId) {
+      return;
+    }
+    renderWeatherUnavailable(isDefault);
+  }
+}
+
+function clearLocationStatus(statusEl) {
+  if (!statusEl) {
+    return;
+  }
+  statusEl.textContent = '';
+  statusEl.classList.remove('location-status--error');
+  statusEl.hidden = true;
+}
+
+function showLocationStatus(statusEl, message, isError = false) {
+  if (!statusEl) {
+    return;
+  }
+  statusEl.textContent = message;
+  statusEl.classList.toggle('location-status--error', isError);
+  statusEl.hidden = false;
+}
+
+function showLocationOptIn(statusEl, onConfirm) {
+  if (!statusEl) {
+    return;
+  }
+  statusEl.textContent = '';
+  statusEl.classList.remove('location-status--error');
+
+  const prompt = document.createElement('p');
+  prompt.textContent = t('location.optInPrompt');
+
+  const actions = document.createElement('div');
+  actions.className = 'location-optin-actions';
+
+  const enableBtn = document.createElement('button');
+  enableBtn.type = 'button';
+  enableBtn.className = 'btn-optin';
+  enableBtn.textContent = t('location.enableAndUse');
+  enableBtn.addEventListener('click', () => {
+    clearLocationStatus(statusEl);
+    onConfirm();
+  });
+
+  const cancelBtn = document.createElement('button');
+  cancelBtn.type = 'button';
+  cancelBtn.className = 'btn-optin-cancel';
+  cancelBtn.textContent = t('location.cancel');
+  cancelBtn.addEventListener('click', () => clearLocationStatus(statusEl));
+
+  actions.append(enableBtn, cancelBtn);
+  statusEl.append(prompt, actions);
+  statusEl.hidden = false;
 }
 
 function showMapFallback() {
@@ -143,7 +334,7 @@ function renderResultCard(routeResults, { iconClass, title, body }) {
   routeResults.appendChild(box);
 }
 
-function initPreferencesAndPlanner() {
+function initPreferencesPlannerAndLocation() {
   let prefs = loadPreferences();
   const prefModeSelect = document.getElementById('prefMode');
   const prefNotifications = document.getElementById('prefNotifications');
@@ -158,6 +349,10 @@ function initPreferencesAndPlanner() {
   const toClear = document.getElementById('toClear');
   const swapBtn = document.getElementById('swapLocationsBtn');
   const routeResults = document.getElementById('routeResults');
+  const homeLocBtn = document.getElementById('homeUseLocationBtn');
+  const homeLocStatus = document.getElementById('homeLocationStatus');
+  const plannerLocBtn = document.getElementById('plannerUseLocationBtn');
+  const plannerLocStatus = document.getElementById('plannerLocationStatus');
 
   applyModeToButtons(prefs.preferredMode);
   if (prefModeSelect) prefModeSelect.value = prefs.preferredMode;
@@ -206,12 +401,6 @@ function initPreferencesAndPlanner() {
     });
   }
 
-  if (prefShareLocation) {
-    prefShareLocation.addEventListener('change', () => {
-      persist({ shareLocation: prefShareLocation.checked }, true);
-    });
-  }
-
   const fromAutocomplete = fromInput && fromList
     ? createAutocomplete({
       inputEl: fromInput,
@@ -237,6 +426,131 @@ function initPreferencesAndPlanner() {
       },
     })
     : null;
+
+  function setLocatingState(isBusy) {
+    locatingInProgress = isBusy;
+    [homeLocBtn, plannerLocBtn].forEach((btn) => {
+      if (!btn) {
+        return;
+      }
+      btn.disabled = isBusy;
+      const span = btn.querySelector('span');
+      if (span) {
+        span.textContent = isBusy ? t('location.locating') : t('location.useMyLocation');
+      }
+    });
+  }
+
+  async function requestUserLocation(source, statusEl) {
+    if (locatingInProgress) {
+      return;
+    }
+
+    clearLocationStatus(homeLocStatus);
+    clearLocationStatus(plannerLocStatus);
+    setLocatingState(true);
+
+    try {
+      const coords = await getCurrentPosition();
+      userLocation = coords;
+
+      if (source === 'planner' && fromAutocomplete) {
+        const km = coords.accuracy !== null ? (coords.accuracy / 1000).toFixed(1) : '?';
+        const context = coords.isApproximate
+          ? t('location.myLocationApproxContext', { km })
+          : t('location.myLocationContext');
+        const userPlace = {
+          id: 'user-location',
+          name: t('location.myLocationName'),
+          context,
+          label: t('location.myLocationName'),
+          lat: coords.lat,
+          lon: coords.lon,
+          isUserLocation: true,
+        };
+        selectedPlaces.from = userPlace;
+        fromAutocomplete.setValue(userPlace);
+        routeMap?.setMarker('from', userPlace);
+      }
+
+      await refreshWeather(coords);
+
+      if (coords.isApproximate) {
+        const km = coords.accuracy !== null ? (coords.accuracy / 1000).toFixed(1) : '?';
+        showNotification(t('notify.locationApproximate', { km }), 'info');
+      } else {
+        showNotification(t('notify.locationUpdated'), 'success', 3000);
+      }
+    } catch (err) {
+      const code = err && err.code;
+      let messageKey = 'location.unavailable';
+      if (code === 'PERMISSION_DENIED') {
+        messageKey = 'location.denied';
+      } else if (code === 'TIMEOUT') {
+        messageKey = 'location.timeout';
+      } else if (code === 'UNSUPPORTED') {
+        messageKey = 'location.unsupported';
+      }
+      const message = t(messageKey);
+      showLocationStatus(statusEl, message, true);
+      showNotification(message, 'error');
+    } finally {
+      setLocatingState(false);
+    }
+  }
+
+  function handleLocationTrigger(source, statusEl) {
+    if (locatingInProgress) {
+      return;
+    }
+    if (!prefs.shareLocation) {
+      showLocationOptIn(statusEl, () => {
+        persist({ shareLocation: true });
+        if (prefShareLocation) {
+          prefShareLocation.checked = true;
+        }
+        requestUserLocation(source, statusEl);
+      });
+      return;
+    }
+    requestUserLocation(source, statusEl);
+  }
+
+  if (homeLocBtn) {
+    homeLocBtn.addEventListener('click', () => handleLocationTrigger('home', homeLocStatus));
+  }
+  if (plannerLocBtn) {
+    plannerLocBtn.addEventListener('click', () => handleLocationTrigger('planner', plannerLocStatus));
+  }
+
+  if (prefShareLocation) {
+    prefShareLocation.addEventListener('change', () => {
+      const allowed = prefShareLocation.checked;
+      persist({ shareLocation: allowed }, true);
+      clearLocationStatus(homeLocStatus);
+      clearLocationStatus(plannerLocStatus);
+
+      if (!allowed) {
+        userLocation = null;
+        let clearedMarker = false;
+        if (selectedPlaces.from && selectedPlaces.from.isUserLocation) {
+          selectedPlaces.from = null;
+          fromAutocomplete?.setValue(null);
+          clearedMarker = true;
+        }
+        if (selectedPlaces.to && selectedPlaces.to.isUserLocation) {
+          selectedPlaces.to = null;
+          toAutocomplete?.setValue(null);
+          clearedMarker = true;
+        }
+        if (clearedMarker) {
+          routeMap?.setBothMarkers(selectedPlaces.from, selectedPlaces.to);
+        }
+        refreshWeather(null);
+        showNotification(t('notify.locationCleared'), 'info', 3000);
+      }
+    });
+  }
 
   if (swapBtn && fromAutocomplete && toAutocomplete) {
     swapBtn.addEventListener('click', () => {
@@ -354,7 +668,7 @@ function initKeyboardShortcuts() {
 function bootstrap() {
   renderEmergencyContacts();
   initAuthModal();
-  initPreferencesAndPlanner();
+  initPreferencesPlannerAndLocation();
   initQuickActions();
   initKeyboardShortcuts();
   initNavigation({
@@ -364,6 +678,8 @@ function bootstrap() {
       }
     },
   });
+  // Load default Chennai weather immediately — never triggers geolocation on load.
+  refreshWeather(null);
 }
 
 document.addEventListener('DOMContentLoaded', bootstrap);
