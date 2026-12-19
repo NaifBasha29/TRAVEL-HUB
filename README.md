@@ -2,7 +2,7 @@
 
 A free, non-commercial, open-source public transit companion for daily commuters in **Chennai, India** — built and operated at ₹0 cost.
 
-> **Status:** Early development (Phase 2 complete). The app now includes an interactive Chennai map (MapLibre GL JS + OpenFreeMap), Photon place search, opt-in Geolocation, live Open-Meteo weather (15-min cache, max 5 rounded-coord entries, `< 3h` stale fallback), and a 3-hour rain warning on the Route Planner. Nearby stops wait for Phase 5 static Chennai GTFS data (public Overpass API is not called directly from phones).
+> **Status:** Early development (Phases 0, 1a, 2, and 4a complete). Includes the interactive Chennai map (MapLibre GL JS + OpenFreeMap), Photon search, opt-in Geolocation, live Open-Meteo weather with rain warning, SOS confirmation sheet (`tel:112`), localStorage trusted contacts (up to 3, `+91`), and WhatsApp/SMS/Web Share trip & snapshot-location sharing. Community safety reports, accounts, routing, and Chennai GTFS schedules arrive in Phases 1b, 3, 4b, and 5.
 
 ## Architecture
 

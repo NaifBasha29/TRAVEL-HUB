@@ -139,11 +139,17 @@ TransportHub is a vanilla HTML / CSS / JavaScript web app built with Vite ES mod
 - [ ] Tables with Row Level Security: `profiles`, `saved_places`, `favourite_routes`, `recent_searches`
 - [ ] Persistent sessions, real Profile page stats, and VPS daily keep-alive cron
 
-### Phase 4 – Real safety features (1 week)
-- [ ] One-tap `tel:112` SOS button + live location share via WhatsApp / SMS
-- [ ] 1–3 trusted contacts & share-my-trip ETA
-- [ ] Community safety reports (poor lighting, harassment, crowding) + abuse reporting/removal
-- [ ] Clear note that the app does not replace calling `112`
+### Phase 4a – SOS basics (frontend only, no server, no accounts)
+- [x] Prominent SOS button on Safety + compact SOS button on Home opening a confirm sheet with `tel:112` (never auto-dials; never disables/delays `Call 112`)
+- [x] One-time SOS location consent (`enableHighAccuracy: true`, ~8s timeout, last-known session fallback labelled honestly) without altering saved `shareLocation` preference
+- [x] Snapshot message (`"My location at <time> (accurate to ~<n> m): <OSM link>"`) + WhatsApp / Android-iOS SMS / Web Share API + live-location hint + offline mode placing SMS first
+- [x] Calm `"Share my trip"` mode (distinct from red emergency SOS; small `112` link only)
+- [x] Up to 3 trusted contacts stored only in `localStorage` with Indian `+91` 10-digit mobile validation and per-contact WhatsApp/SMS buttons
+- [x] `location.js` numeric error-code fallback hardening (`1` / `2` / `3`)
+
+### Phase 4b – Community safety reports (needs Phase 3 Supabase)
+- [ ] Logged-in users report problems at a stop/route (poor lighting, harassment, crowding); shown on Safety page and map
+- [ ] Way to flag/remove false or abusive reports
 
 ### Phase 5 – Chennai bus, metro & suburban rail data (1–3 weeks)
 - [ ] **Verify Transitous Chennai coverage** directly against the live Transitous API / feed config instead of assuming it
@@ -160,7 +166,7 @@ TransportHub is a vanilla HTML / CSS / JavaScript web app built with Vite ES mod
 ### Phase 7 – Testing & launch (1 week)
 - [ ] Test on real Android phones and an iPhone on slow mobile data
 - [ ] Audit Supabase RLS and verify zero secret keys exist in frontend bundles
-- [ ] Add Privacy Policy page and full data attributions — **must disclose that search text is sent to Photon (komoot), map tiles load from OpenFreeMap, and rounded coordinates (~1 km) are sent to Open-Meteo**
+- [ ] Add Privacy Policy page and full data attributions — **must disclose that search text is sent to Photon (komoot), map tiles load from OpenFreeMap, rounded coordinates (~1 km) are sent to Open-Meteo, and exact coordinates for SOS/location sharing only enter user-initiated WhatsApp/SMS/Web Share drafts**
 - [ ] Deploy on Google Cloud VPS (Nginx + Let's Encrypt HTTPS + helper API), with Netlify ready as backup
 - [ ] 10–20 commuter pilot in Chennai; fix reported issues
 

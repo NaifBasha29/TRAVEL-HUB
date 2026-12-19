@@ -7,12 +7,12 @@ const FOCUSABLE_SELECTOR = [
   '[tabindex]:not([tabindex="-1"])',
 ].join(', ');
 
-export function initAuthModal() {
-  const modal = document.getElementById('authModal');
-  const closeBtn = document.getElementById('authModalClose');
-  const dismissBtn = document.getElementById('authModalDismiss');
+export function createDialogController(
+  modal,
+  { closeBtn = null, dismissBtn = null, openSelector = null, onOpen = null, onClose = null } = {}
+) {
   if (!modal) {
-    return { open: () => {}, close: () => {} };
+    return { open: () => {}, close: () => {}, isOpen: () => false };
   }
 
   let lastTrigger = null;
@@ -49,8 +49,11 @@ export function initAuthModal() {
     }
   }
 
-  function open(triggerEl = document.activeElement) {
+  function open(triggerEl = document.activeElement, payload = undefined) {
     lastTrigger = triggerEl instanceof HTMLElement ? triggerEl : null;
+    if (typeof onOpen === 'function') {
+      onOpen(payload);
+    }
     modal.classList.add('is-open');
     modal.setAttribute('aria-hidden', 'false');
     document.body.classList.add('modal-open');
@@ -66,6 +69,9 @@ export function initAuthModal() {
     modal.classList.remove('is-open');
     modal.setAttribute('aria-hidden', 'true');
     document.body.classList.remove('modal-open');
+    if (typeof onClose === 'function') {
+      onClose();
+    }
     if (lastTrigger && typeof lastTrigger.focus === 'function') {
       lastTrigger.focus();
     }
@@ -96,14 +102,24 @@ export function initAuthModal() {
     }
   });
 
-  document.addEventListener('click', (event) => {
-    const opener = event.target.closest('[data-action="open-auth"]');
-    if (!opener) {
-      return;
-    }
-    event.preventDefault();
-    open(opener);
-  });
+  if (openSelector) {
+    document.addEventListener('click', (event) => {
+      const opener = event.target.closest(openSelector);
+      if (!opener) {
+        return;
+      }
+      event.preventDefault();
+      open(opener);
+    });
+  }
 
-  return { open, close };
+  return { open, close, isOpen };
+}
+
+export function initAuthModal() {
+  return createDialogController(document.getElementById('authModal'), {
+    closeBtn: document.getElementById('authModalClose'),
+    dismissBtn: document.getElementById('authModalDismiss'),
+    openSelector: '[data-action="open-auth"]',
+  });
 }

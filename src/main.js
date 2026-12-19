@@ -2,12 +2,21 @@ import './styles/main.css';
 import { APP_CONFIG } from './config/app.js';
 import { t } from './i18n/strings.js';
 import { loadPreferences, updatePreference } from './state/preferences.js';
+import { addContact, loadContacts, removeContact } from './state/contacts.js';
 import { createRouteMap } from './services/map.js';
 import { getCurrentPosition } from './services/location.js';
 import { describeWeatherCode, fetchWeather } from './services/weather.js';
+import {
+  buildShareMessage,
+  buildSmsUrl,
+  buildTripSummary,
+  buildWhatsAppUrl,
+  canUseWebShare,
+  triggerWebShare,
+} from './services/share.js';
 import { createAutocomplete } from './ui/autocomplete.js';
 import { initNavigation, showPage } from './ui/navigation.js';
-import { initAuthModal } from './ui/modal.js';
+import { createDialogController, initAuthModal } from './ui/modal.js';
 import { showNotification } from './ui/notifications.js';
 
 const MODE_LABEL_KEYS = {
@@ -21,13 +30,33 @@ let routeMap = null;
 let mapInitPromise = null;
 let mapUnavailable = false;
 let userLocation = null;
+let lastKnownLocation = null;
+let sosSheetLocation = null;
+let sosSheetIsLastKnown = false;
+let currentSheetMode = 'sos';
 let weatherRequestId = 0;
 let locatingInProgress = false;
+let sosLocatingInProgress = false;
 
 const selectedPlaces = {
   from: null,
   to: null,
 };
+
+function isDeviceOffline() {
+  return typeof navigator !== 'undefined' && navigator.onLine === false;
+}
+
+function formatClockTime(timestampMs) {
+  try {
+    return new Intl.DateTimeFormat('en-IN', {
+      hour: 'numeric',
+      minute: '2-digit',
+    }).format(new Date(timestampMs));
+  } catch {
+    return '';
+  }
+}
 
 function renderEmergencyContacts() {
   const container = document.getElementById('emergencyList');
@@ -67,17 +96,6 @@ function applyModeToButtons(mode) {
     btn.classList.toggle('active', isSelected);
     btn.setAttribute('aria-pressed', String(isSelected));
   });
-}
-
-function formatClockTime(timestampMs) {
-  try {
-    return new Intl.DateTimeFormat('en-IN', {
-      hour: 'numeric',
-      minute: '2-digit',
-    }).format(new Date(timestampMs));
-  } catch {
-    return '';
-  }
 }
 
 function updateRainWarning(weather) {
@@ -254,6 +272,99 @@ function showLocationOptIn(statusEl, onConfirm) {
   statusEl.hidden = false;
 }
 
+function getLocationErrorKey(err) {
+  const code = err && err.code;
+  if (code === 'PERMISSION_DENIED') {
+    return 'location.denied';
+  }
+  if (code === 'TIMEOUT') {
+    return 'location.timeout';
+  }
+  if (code === 'UNSUPPORTED') {
+    return 'location.unsupported';
+  }
+  return 'location.unavailable';
+}
+
+function createContactQuickActions(contact, message, offline) {
+  const actions = document.createElement('div');
+  actions.className = offline
+    ? 'contact-row__actions contact-row__actions--offline'
+    : 'contact-row__actions';
+
+  const waLink = document.createElement('a');
+  waLink.className = 'share-btn share-btn--whatsapp share-btn--compact';
+  waLink.href = buildWhatsAppUrl(message, contact.waDigits);
+  waLink.target = '_blank';
+  waLink.rel = 'noopener noreferrer';
+  waLink.setAttribute('aria-label', t('share.sendWhatsAppTo', { name: contact.name }));
+  const waIcon = document.createElement('i');
+  waIcon.className = 'fab fa-whatsapp';
+  waIcon.setAttribute('aria-hidden', 'true');
+  const waText = document.createElement('span');
+  waText.textContent = t('share.whatsapp');
+  waLink.append(waIcon, waText);
+
+  const smsLink = document.createElement('a');
+  smsLink.className = 'share-btn share-btn--sms share-btn--compact';
+  smsLink.href = buildSmsUrl(message, contact.e164);
+  smsLink.setAttribute('aria-label', t('share.sendSmsTo', { name: contact.name }));
+  const smsIcon = document.createElement('i');
+  smsIcon.className = 'fas fa-comment-sms';
+  smsIcon.setAttribute('aria-hidden', 'true');
+  const smsText = document.createElement('span');
+  smsText.textContent = t('share.sms');
+  smsLink.append(smsIcon, smsText);
+
+  actions.append(waLink, smsLink);
+  return actions;
+}
+
+function renderTrustedContactsList(container, contacts, message, { offline, onRemove }) {
+  if (!container) {
+    return;
+  }
+  container.textContent = '';
+
+  if (contacts.length === 0) {
+    const empty = document.createElement('p');
+    empty.className = 'contacts-empty';
+    empty.textContent = onRemove ? t('contacts.empty') : t('share.noTrustedContacts');
+    container.appendChild(empty);
+    return;
+  }
+
+  contacts.forEach((contact) => {
+    const row = document.createElement('div');
+    row.className = 'contact-row';
+
+    const top = document.createElement('div');
+    top.className = 'contact-row__top';
+
+    const info = document.createElement('div');
+    info.className = 'contact-row__info';
+    const nameEl = document.createElement('strong');
+    nameEl.textContent = contact.name;
+    const phoneEl = document.createElement('span');
+    phoneEl.textContent = contact.display;
+    info.append(nameEl, phoneEl);
+    top.appendChild(info);
+
+    if (typeof onRemove === 'function') {
+      const removeBtn = document.createElement('button');
+      removeBtn.type = 'button';
+      removeBtn.className = 'contact-remove-btn';
+      removeBtn.setAttribute('aria-label', t('contacts.removeAria', { name: contact.name }));
+      removeBtn.textContent = '×';
+      removeBtn.addEventListener('click', () => onRemove(contact.id));
+      top.appendChild(removeBtn);
+    }
+
+    row.append(top, createContactQuickActions(contact, message, offline));
+    container.appendChild(row);
+  });
+}
+
 function showMapFallback() {
   mapUnavailable = true;
   const mapEl = document.getElementById('plannerMap');
@@ -334,8 +445,10 @@ function renderResultCard(routeResults, { iconClass, title, body }) {
   routeResults.appendChild(box);
 }
 
-function initPreferencesPlannerAndLocation() {
+function initAppFeatures() {
   let prefs = loadPreferences();
+  let contacts = loadContacts();
+
   const prefModeSelect = document.getElementById('prefMode');
   const prefNotifications = document.getElementById('prefNotifications');
   const prefEmailAlerts = document.getElementById('prefEmailAlerts');
@@ -353,6 +466,48 @@ function initPreferencesPlannerAndLocation() {
   const homeLocStatus = document.getElementById('homeLocationStatus');
   const plannerLocBtn = document.getElementById('plannerUseLocationBtn');
   const plannerLocStatus = document.getElementById('plannerLocationStatus');
+  const plannerShareTripBtn = document.getElementById('plannerShareTripBtn');
+  const homeSosBtn = document.getElementById('homeSosBtn');
+  const safetySosBtn = document.getElementById('safetySosBtn');
+
+  // Safety Share Card
+  const safetyOfflineBanner = document.getElementById('safetyOfflineBanner');
+  const safetyShareLocBtn = document.getElementById('safetyShareLocBtn');
+  const safetyLocStatus = document.getElementById('safetyLocationStatus');
+  const safetyTripBadge = document.getElementById('safetyTripBadge');
+  const safetyMsgPreview = document.getElementById('safetyMessagePreview');
+  const safetyShareActions = document.getElementById('safetyShareActions');
+  const safetyWhatsAppLink = document.getElementById('safetyWhatsAppLink');
+  const safetySmsLink = document.getElementById('safetySmsLink');
+  const safetyWebShareBtn = document.getElementById('safetyWebShareBtn');
+
+  // Trusted Contacts
+  const contactForm = document.getElementById('trustedContactForm');
+  const contactNameInput = document.getElementById('contactNameInput');
+  const contactPhoneInput = document.getElementById('contactPhoneInput');
+  const contactFormError = document.getElementById('contactFormError');
+  const contactAddBtn = document.getElementById('contactAddBtn');
+  const trustedContactsList = document.getElementById('trustedContactsList');
+
+  // Dual-Mode Sheet (#sosModal: 'sos' vs calm 'trip')
+  const sosModalEl = document.getElementById('sosModal');
+  const sosModalContent = document.getElementById('sosModalContent');
+  const sosModalIcon = document.getElementById('sosModalIcon');
+  const sosModalTitle = document.getElementById('sosModalTitle');
+  const sosModalSubtitle = document.getElementById('sosModalSubtitle');
+  const sosCall112Btn = document.getElementById('sosCall112Btn');
+  const sosOfflineBanner = document.getElementById('sosOfflineBanner');
+  const sosAttachLocBtn = document.getElementById('sosAttachLocationBtn');
+  const sosOneTimeNote = document.getElementById('sosOneTimeNote');
+  const sosLocStatus = document.getElementById('sosLocationStatus');
+  const sosTripBadge = document.getElementById('sosTripBadge');
+  const sosMsgPreview = document.getElementById('sosMessagePreview');
+  const sosShareActions = document.getElementById('sosShareActions');
+  const sosWhatsAppLink = document.getElementById('sosWhatsAppLink');
+  const sosSmsLink = document.getElementById('sosSmsLink');
+  const sosWebShareBtn = document.getElementById('sosWebShareBtn');
+  const sosTrustedList = document.getElementById('sosTrustedList');
+  const sosSubtleCallRow = document.getElementById('sosSubtleCallRow');
 
   applyModeToButtons(prefs.preferredMode);
   if (prefModeSelect) prefModeSelect.value = prefs.preferredMode;
@@ -370,6 +525,209 @@ function initPreferencesPlannerAndLocation() {
     if (notifySuccess) {
       showNotification(t('notify.prefSaved'), 'success', 2500);
     }
+  }
+
+  function getActiveTrip() {
+    if (!selectedPlaces.from && !selectedPlaces.to) {
+      return null;
+    }
+    return { from: selectedPlaces.from, to: selectedPlaces.to };
+  }
+
+  function getSafetyMessage() {
+    const trip = getActiveTrip();
+    return buildShareMessage({
+      kind: 'location',
+      coords: userLocation,
+      isLastKnown: false,
+      trip,
+    });
+  }
+
+  function getSheetMessage() {
+    const trip = getActiveTrip();
+    const coords = currentSheetMode === 'sos' ? (sosSheetLocation || userLocation) : userLocation;
+    const isLastKnown = currentSheetMode === 'sos' ? (sosSheetLocation ? sosSheetIsLastKnown : false) : false;
+    return buildShareMessage({
+      kind: currentSheetMode === 'trip' ? 'trip' : 'sos',
+      coords,
+      isLastKnown,
+      trip,
+    });
+  }
+
+  function syncShareAndContactsUI() {
+    const offline = isDeviceOffline();
+    const trip = getActiveTrip();
+    const tripSummary = buildTripSummary(trip);
+    const hasNativeShare = canUseWebShare();
+
+    // Safety Share Card
+    if (safetyOfflineBanner) safetyOfflineBanner.hidden = !offline;
+    if (safetyShareActions) {
+      safetyShareActions.classList.toggle('share-actions--offline', offline);
+    }
+    if (safetyTripBadge) {
+      if (tripSummary) {
+        safetyTripBadge.textContent = t('share.pinnedTripBadge', { trip: tripSummary });
+        safetyTripBadge.hidden = false;
+      } else {
+        safetyTripBadge.textContent = '';
+        safetyTripBadge.hidden = true;
+      }
+    }
+    const safetyMessage = getSafetyMessage();
+    if (safetyMsgPreview) safetyMsgPreview.textContent = safetyMessage;
+    if (safetyWhatsAppLink) safetyWhatsAppLink.href = buildWhatsAppUrl(safetyMessage);
+    if (safetySmsLink) safetySmsLink.href = buildSmsUrl(safetyMessage);
+    if (safetyWebShareBtn) safetyWebShareBtn.hidden = !hasNativeShare;
+
+    // Contact form cap state
+    const atLimit = contacts.length >= APP_CONFIG.safety.maxTrustedContacts;
+    if (contactNameInput) contactNameInput.disabled = atLimit;
+    if (contactPhoneInput) contactPhoneInput.disabled = atLimit;
+    if (contactAddBtn) contactAddBtn.disabled = atLimit;
+    if (contactFormError && atLimit) {
+      contactFormError.textContent = t('contacts.limitReached');
+      contactFormError.hidden = false;
+    }
+
+    renderTrustedContactsList(trustedContactsList, contacts, safetyMessage, {
+      offline,
+      onRemove: (id) => {
+        const res = removeContact(id);
+        contacts = res.contacts;
+        if (contactFormError) {
+          contactFormError.textContent = '';
+          contactFormError.hidden = true;
+        }
+        syncShareAndContactsUI();
+        showNotification(t('notify.contactRemoved'), 'info', 2500);
+      },
+    });
+
+    // Dual-Mode Sheet (#sosModal)
+    if (sosOfflineBanner) sosOfflineBanner.hidden = !offline;
+    if (sosShareActions) {
+      sosShareActions.classList.toggle('share-actions--offline', offline);
+    }
+    if (sosTripBadge) {
+      if (tripSummary) {
+        sosTripBadge.textContent = t('share.pinnedTripBadge', { trip: tripSummary });
+        sosTripBadge.hidden = false;
+      } else if (currentSheetMode === 'trip') {
+        sosTripBadge.textContent = t('share.noPinnedTrip');
+        sosTripBadge.hidden = false;
+      } else {
+        sosTripBadge.textContent = '';
+        sosTripBadge.hidden = true;
+      }
+    }
+    const sheetMessage = getSheetMessage();
+    if (sosMsgPreview) sosMsgPreview.textContent = sheetMessage;
+    if (sosWhatsAppLink) sosWhatsAppLink.href = buildWhatsAppUrl(sheetMessage);
+    if (sosSmsLink) sosSmsLink.href = buildSmsUrl(sheetMessage);
+    if (sosWebShareBtn) sosWebShareBtn.hidden = !hasNativeShare;
+
+    renderTrustedContactsList(sosTrustedList, contacts, sheetMessage, {
+      offline,
+      onRemove: null,
+    });
+  }
+
+  function applySheetMode(mode) {
+    currentSheetMode = mode === 'trip' ? 'trip' : 'sos';
+    const isTrip = currentSheetMode === 'trip';
+    sosSheetLocation = null;
+    sosSheetIsLastKnown = false;
+    clearLocationStatus(sosLocStatus);
+
+    if (sosModalContent) {
+      sosModalContent.classList.toggle('modal-content--trip', isTrip);
+    }
+    if (sosModalIcon) {
+      sosModalIcon.className = isTrip
+        ? 'fas fa-route sos-sheet-icon'
+        : 'fas fa-triangle-exclamation sos-sheet-icon';
+    }
+    if (sosModalTitle) {
+      sosModalTitle.textContent = isTrip ? t('share.tripModalTitle') : t('sos.title');
+    }
+    if (sosModalSubtitle) {
+      sosModalSubtitle.textContent = isTrip
+        ? t('share.tripModalSubtitle')
+        : t('sos.disclaimer');
+    }
+    if (sosCall112Btn) sosCall112Btn.hidden = isTrip;
+    if (sosOneTimeNote) sosOneTimeNote.hidden = isTrip;
+    if (sosSubtleCallRow) sosSubtleCallRow.hidden = !isTrip;
+
+    syncShareAndContactsUI();
+  }
+
+  const sosDialog = createDialogController(sosModalEl, {
+    closeBtn: document.getElementById('sosModalClose'),
+    onOpen: (mode) => applySheetMode(mode),
+    onClose: () => {
+      sosSheetLocation = null;
+      sosSheetIsLastKnown = false;
+      clearLocationStatus(sosLocStatus);
+    },
+  });
+
+  if (homeSosBtn) {
+    homeSosBtn.addEventListener('click', () => sosDialog.open(homeSosBtn, 'sos'));
+  }
+  if (safetySosBtn) {
+    safetySosBtn.addEventListener('click', () => sosDialog.open(safetySosBtn, 'sos'));
+  }
+  if (plannerShareTripBtn) {
+    plannerShareTripBtn.addEventListener('click', () => sosDialog.open(plannerShareTripBtn, 'trip'));
+  }
+
+  if (safetyWebShareBtn) {
+    safetyWebShareBtn.addEventListener('click', () => {
+      triggerWebShare({
+        title: t('share.shareTitleLocation'),
+        text: getSafetyMessage(),
+      });
+    });
+  }
+  if (sosWebShareBtn) {
+    sosWebShareBtn.addEventListener('click', () => {
+      triggerWebShare({
+        title: currentSheetMode === 'trip' ? t('share.shareTitleTrip') : t('share.shareTitleSos'),
+        text: getSheetMessage(),
+      });
+    });
+  }
+
+  if (contactForm && contactNameInput && contactPhoneInput) {
+    contactForm.addEventListener('submit', (event) => {
+      event.preventDefault();
+      if (contactFormError) {
+        contactFormError.textContent = '';
+        contactFormError.hidden = true;
+      }
+
+      const result = addContact({
+        name: contactNameInput.value,
+        phone: contactPhoneInput.value,
+      });
+      if (!result.ok) {
+        if (contactFormError) {
+          contactFormError.textContent = t(result.errorKey);
+          contactFormError.hidden = false;
+        }
+        return;
+      }
+
+      contacts = result.contacts;
+      contactNameInput.value = '';
+      contactPhoneInput.value = '';
+      syncShareAndContactsUI();
+      showNotification(t('notify.contactAdded'), 'success', 2500);
+    });
   }
 
   document.querySelectorAll('.mode-btn').forEach((btn) => {
@@ -410,6 +768,7 @@ function initPreferencesPlannerAndLocation() {
       onSelect: (place) => {
         selectedPlaces.from = place;
         routeMap?.setMarker('from', place);
+        syncShareAndContactsUI();
       },
     })
     : null;
@@ -423,22 +782,39 @@ function initPreferencesPlannerAndLocation() {
       onSelect: (place) => {
         selectedPlaces.to = place;
         routeMap?.setMarker('to', place);
+        syncShareAndContactsUI();
       },
     })
     : null;
 
   function setLocatingState(isBusy) {
     locatingInProgress = isBusy;
-    [homeLocBtn, plannerLocBtn].forEach((btn) => {
-      if (!btn) {
+    [
+      { el: homeLocBtn, idleKey: 'location.useMyLocation' },
+      { el: plannerLocBtn, idleKey: 'location.useMyLocation' },
+      { el: safetyShareLocBtn, idleKey: 'share.locationButton' },
+    ].forEach(({ el, idleKey }) => {
+      if (!el) {
         return;
       }
-      btn.disabled = isBusy;
-      const span = btn.querySelector('span');
+      el.disabled = isBusy;
+      const span = el.querySelector('span');
       if (span) {
-        span.textContent = isBusy ? t('location.locating') : t('location.useMyLocation');
+        span.textContent = isBusy ? t('location.locating') : t(idleKey);
       }
     });
+  }
+
+  function setSosLocatingState(isBusy) {
+    sosLocatingInProgress = isBusy;
+    if (!sosAttachLocBtn) {
+      return;
+    }
+    sosAttachLocBtn.disabled = isBusy;
+    const span = sosAttachLocBtn.querySelector('span');
+    if (span) {
+      span.textContent = isBusy ? t('location.locating') : t('location.attachMyLocation');
+    }
   }
 
   async function requestUserLocation(source, statusEl) {
@@ -448,11 +824,16 @@ function initPreferencesPlannerAndLocation() {
 
     clearLocationStatus(homeLocStatus);
     clearLocationStatus(plannerLocStatus);
+    clearLocationStatus(safetyLocStatus);
+    if (source === 'sheet-trip') {
+      clearLocationStatus(sosLocStatus);
+    }
     setLocatingState(true);
 
     try {
       const coords = await getCurrentPosition();
       userLocation = coords;
+      lastKnownLocation = coords;
 
       if (source === 'planner' && fromAutocomplete) {
         const km = coords.accuracy !== null ? (coords.accuracy / 1000).toFixed(1) : '?';
@@ -473,6 +854,7 @@ function initPreferencesPlannerAndLocation() {
         routeMap?.setMarker('from', userPlace);
       }
 
+      syncShareAndContactsUI();
       await refreshWeather(coords);
 
       if (coords.isApproximate) {
@@ -482,24 +864,63 @@ function initPreferencesPlannerAndLocation() {
         showNotification(t('notify.locationUpdated'), 'success', 3000);
       }
     } catch (err) {
-      const code = err && err.code;
-      let messageKey = 'location.unavailable';
-      if (code === 'PERMISSION_DENIED') {
-        messageKey = 'location.denied';
-      } else if (code === 'TIMEOUT') {
-        messageKey = 'location.timeout';
-      } else if (code === 'UNSUPPORTED') {
-        messageKey = 'location.unsupported';
-      }
-      const message = t(messageKey);
-      showLocationStatus(statusEl, message, true);
+      const message = t(getLocationErrorKey(err));
+      const fullMessage = source === 'safety' || source === 'sheet-trip'
+        ? `${message} ${t('location.shareNotAttached')}`
+        : message;
+      showLocationStatus(statusEl, fullMessage, true);
       showNotification(message, 'error');
     } finally {
       setLocatingState(false);
     }
   }
 
+  // One-time SOS location consent: NEVER modifies saved prefs.shareLocation;
+  // NEVER delays/disables Call 112 or messaging links; falls back to last known.
+  async function requestSosLocationOneTime() {
+    if (sosLocatingInProgress) {
+      return;
+    }
+
+    clearLocationStatus(sosLocStatus);
+    setSosLocatingState(true);
+
+    try {
+      const coords = await getCurrentPosition(APP_CONFIG.geolocation.sos);
+      sosSheetLocation = coords;
+      sosSheetIsLastKnown = false;
+      lastKnownLocation = coords;
+      syncShareAndContactsUI();
+      showNotification(t('notify.sosLocationAttached'), 'success', 2500);
+    } catch (err) {
+      if (lastKnownLocation) {
+        const timeStr = formatClockTime(lastKnownLocation.capturedAt);
+        sosSheetLocation = lastKnownLocation;
+        sosSheetIsLastKnown = true;
+        syncShareAndContactsUI();
+        showLocationStatus(
+          sosLocStatus,
+          t('location.sosLastKnownUsed', { time: timeStr }),
+          false
+        );
+        showNotification(t('notify.sosLastKnownFallback', { time: timeStr }), 'info', 3000);
+      } else {
+        const msg = `${t(getLocationErrorKey(err))} ${t('location.shareNotAttached')}`;
+        showLocationStatus(sosLocStatus, msg, true);
+      }
+    } finally {
+      setSosLocatingState(false);
+    }
+  }
+
   function handleLocationTrigger(source, statusEl) {
+    if (source === 'sheet-trip' && locatingInProgress) {
+      return;
+    }
+    if (source === 'sheet-sos') {
+      requestSosLocationOneTime();
+      return;
+    }
     if (locatingInProgress) {
       return;
     }
@@ -522,6 +943,15 @@ function initPreferencesPlannerAndLocation() {
   if (plannerLocBtn) {
     plannerLocBtn.addEventListener('click', () => handleLocationTrigger('planner', plannerLocStatus));
   }
+  if (safetyShareLocBtn) {
+    safetyShareLocBtn.addEventListener('click', () => handleLocationTrigger('safety', safetyLocStatus));
+  }
+  if (sosAttachLocBtn) {
+    sosAttachLocBtn.addEventListener('click', () => {
+      const mode = currentSheetMode === 'sos' ? 'sheet-sos' : 'sheet-trip';
+      handleLocationTrigger(mode, sosLocStatus);
+    });
+  }
 
   if (prefShareLocation) {
     prefShareLocation.addEventListener('change', () => {
@@ -529,9 +959,14 @@ function initPreferencesPlannerAndLocation() {
       persist({ shareLocation: allowed }, true);
       clearLocationStatus(homeLocStatus);
       clearLocationStatus(plannerLocStatus);
+      clearLocationStatus(safetyLocStatus);
+      clearLocationStatus(sosLocStatus);
 
       if (!allowed) {
         userLocation = null;
+        lastKnownLocation = null;
+        sosSheetLocation = null;
+        sosSheetIsLastKnown = false;
         let clearedMarker = false;
         if (selectedPlaces.from && selectedPlaces.from.isUserLocation) {
           selectedPlaces.from = null;
@@ -546,6 +981,7 @@ function initPreferencesPlannerAndLocation() {
         if (clearedMarker) {
           routeMap?.setBothMarkers(selectedPlaces.from, selectedPlaces.to);
         }
+        syncShareAndContactsUI();
         refreshWeather(null);
         showNotification(t('notify.locationCleared'), 'info', 3000);
       }
@@ -561,6 +997,7 @@ function initPreferencesPlannerAndLocation() {
       fromAutocomplete.setValue(prevTo);
       toAutocomplete.setValue(prevFrom);
       routeMap?.setBothMarkers(selectedPlaces.from, selectedPlaces.to);
+      syncShareAndContactsUI();
       if (prevFrom || prevTo) {
         showNotification(t('notify.plannerSwapped'), 'info', 2500);
       }
@@ -630,6 +1067,11 @@ function initPreferencesPlannerAndLocation() {
       );
     });
   }
+
+  window.addEventListener('online', syncShareAndContactsUI);
+  window.addEventListener('offline', syncShareAndContactsUI);
+
+  syncShareAndContactsUI();
 }
 
 function initQuickActions() {
@@ -668,7 +1110,7 @@ function initKeyboardShortcuts() {
 function bootstrap() {
   renderEmergencyContacts();
   initAuthModal();
-  initPreferencesPlannerAndLocation();
+  initAppFeatures();
   initQuickActions();
   initKeyboardShortcuts();
   initNavigation({

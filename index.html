@@ -44,6 +44,69 @@
         </div>
     </div>
 
+    <!-- Dual-Mode Sheet: Emergency SOS ('sos') & Calm Share Trip ('trip') -->
+    <div id="sosModal" class="modal" role="dialog" aria-modal="true" aria-labelledby="sosModalTitle" aria-hidden="true">
+        <div class="modal-content modal-content--sheet" id="sosModalContent">
+            <button type="button" class="modal-close" id="sosModalClose" aria-label="Close dialog">&times;</button>
+            <div class="sos-sheet-header">
+                <i id="sosModalIcon" class="fas fa-triangle-exclamation sos-sheet-icon" aria-hidden="true"></i>
+                <h2 id="sosModalTitle">Emergency SOS</h2>
+                <p id="sosModalSubtitle" class="sos-sheet-subtitle">TransportHub does not contact anyone automatically and does not replace calling 112.</p>
+            </div>
+
+            <a id="sosCall112Btn" href="tel:112" class="btn-sos-call">
+                <i class="fas fa-phone-alt" aria-hidden="true"></i>
+                <span>Call 112</span>
+            </a>
+
+            <div id="sosOfflineBanner" class="offline-note" role="status" hidden>
+                <i class="fas fa-wifi" aria-hidden="true"></i>
+                <span>No internet – SMS and calls still work.</span>
+            </div>
+
+            <div class="sheet-section">
+                <div class="sheet-location-row">
+                    <button type="button" id="sosAttachLocationBtn" class="location-btn">
+                        <i class="fas fa-location-crosshairs" aria-hidden="true"></i>
+                        <span>Attach my location</span>
+                    </button>
+                </div>
+                <p id="sosOneTimeNote" class="sheet-micro-note">One-time consent: tapping &quot;Attach my location&quot; checks GPS for this share only and does not change your saved preference.</p>
+                <div id="sosLocationStatus" class="location-status" aria-live="polite" hidden></div>
+                <p id="sosTripBadge" class="trip-badge" hidden></p>
+            </div>
+
+            <div class="sheet-section">
+                <p class="share-preview" id="sosMessagePreview"></p>
+                <div id="sosShareActions" class="share-actions">
+                    <a id="sosWhatsAppLink" class="share-btn share-btn--whatsapp" href="https://wa.me/" target="_blank" rel="noopener noreferrer">
+                        <i class="fab fa-whatsapp" aria-hidden="true"></i>
+                        <span>WhatsApp</span>
+                    </a>
+                    <a id="sosSmsLink" class="share-btn share-btn--sms" href="sms:">
+                        <i class="fas fa-comment-sms" aria-hidden="true"></i>
+                        <span>SMS</span>
+                    </a>
+                    <button type="button" id="sosWebShareBtn" class="share-btn share-btn--native" hidden>
+                        <i class="fas fa-share-nodes" aria-hidden="true"></i>
+                        <span>Share…</span>
+                    </button>
+                </div>
+                <p class="share-live-hint">For live tracking use WhatsApp → Attach → Location → Share live location.</p>
+            </div>
+
+            <div class="sheet-section">
+                <h3 class="sheet-section-title">Send directly to a trusted contact</h3>
+                <div id="sosTrustedList" class="sheet-contacts-list"></div>
+            </div>
+
+            <p id="sosSubtleCallRow" class="subtle-emergency-link" hidden>
+                <span>Need emergency help?</span>
+                <a href="tel:112">Call 112</a>
+            </p>
+        </div>
+    </div>
+
     <!-- Main Content -->
     <main class="main-content">
         <!-- Home Page -->
@@ -63,16 +126,20 @@
             </div>
 
             <section class="essentials-grid" aria-label="Chennai essentials">
-                <a class="essential-card essential-card--emergency" href="tel:112">
+                <div class="essential-card essential-card--emergency">
                     <div class="essential-icon" aria-hidden="true">
                         <i class="fas fa-phone-alt"></i>
                     </div>
-                    <div class="essential-content">
+                    <div class="essential-content essential-content--grow">
                         <h3>Emergency (India)</h3>
-                        <span class="essential-value">Call 112</span>
+                        <a class="essential-value essential-call-link" href="tel:112">Call 112</a>
                         <span class="essential-note">Police, fire &amp; ambulance</span>
                     </div>
-                </a>
+                    <button type="button" id="homeSosBtn" class="sos-btn-home" aria-label="Open Emergency SOS confirmation">
+                        <i class="fas fa-shield-halved" aria-hidden="true"></i>
+                        <span>SOS</span>
+                    </button>
+                </div>
                 <div class="essential-card">
                     <div class="essential-icon" aria-hidden="true">
                         <i class="fas fa-train"></i>
@@ -252,8 +319,16 @@
 
             <div class="disclaimer-banner" role="note">
                 <i class="fas fa-triangle-exclamation" aria-hidden="true"></i>
-                <span>TransportHub does not replace calling <strong>112</strong> directly in an emergency.</span>
+                <span>TransportHub does not contact anyone automatically and does not replace calling <strong>112</strong>.</span>
             </div>
+
+            <button type="button" id="safetySosBtn" class="sos-btn-hero">
+                <i class="fas fa-phone-volume" aria-hidden="true"></i>
+                <span class="sos-btn-hero__text">
+                    <strong>SOS — Emergency Help</strong>
+                    <span>Confirm before calling 112 or sharing your location</span>
+                </span>
+            </button>
 
             <div class="safety-grid">
                 <article class="safety-card emergency">
@@ -262,6 +337,67 @@
                         <h3>Emergency Contacts (India)</h3>
                     </div>
                     <div class="emergency-list" id="emergencyList"></div>
+                </article>
+
+                <article class="safety-card">
+                    <div class="card-header">
+                        <i class="fas fa-location-arrow" aria-hidden="true"></i>
+                        <h3>Share Location or Trip</h3>
+                    </div>
+                    <div class="card-body">
+                        <div id="safetyOfflineBanner" class="offline-note" role="status" hidden>
+                            <i class="fas fa-wifi" aria-hidden="true"></i>
+                            <span>No internet – SMS and calls still work.</span>
+                        </div>
+                        <button type="button" id="safetyShareLocBtn" class="location-btn location-btn--full">
+                            <i class="fas fa-location-crosshairs" aria-hidden="true"></i>
+                            <span>Share my location</span>
+                        </button>
+                        <div id="safetyLocationStatus" class="location-status" aria-live="polite" hidden></div>
+                        <p id="safetyTripBadge" class="trip-badge" hidden></p>
+                        <p class="share-preview" id="safetyMessagePreview"></p>
+                        <div id="safetyShareActions" class="share-actions">
+                            <a id="safetyWhatsAppLink" class="share-btn share-btn--whatsapp" href="https://wa.me/" target="_blank" rel="noopener noreferrer">
+                                <i class="fab fa-whatsapp" aria-hidden="true"></i>
+                                <span>WhatsApp</span>
+                            </a>
+                            <a id="safetySmsLink" class="share-btn share-btn--sms" href="sms:">
+                                <i class="fas fa-comment-sms" aria-hidden="true"></i>
+                                <span>SMS</span>
+                            </a>
+                            <button type="button" id="safetyWebShareBtn" class="share-btn share-btn--native" hidden>
+                                <i class="fas fa-share-nodes" aria-hidden="true"></i>
+                                <span>Share…</span>
+                            </button>
+                        </div>
+                        <p class="share-live-hint">For live tracking use WhatsApp → Attach → Location → Share live location.</p>
+                    </div>
+                </article>
+
+                <article class="safety-card">
+                    <div class="card-header">
+                        <i class="fas fa-user-group" aria-hidden="true"></i>
+                        <h3>Trusted Contacts (up to 3)</h3>
+                    </div>
+                    <div class="card-body">
+                        <p class="privacy-note">
+                            <i class="fas fa-mobile-screen" aria-hidden="true"></i>
+                            <span>Stored only on this phone (localStorage). Clearing browser data removes them. Nothing is uploaded.</span>
+                        </p>
+                        <form id="trustedContactForm" class="contact-form" novalidate>
+                            <div class="form-group">
+                                <label for="contactNameInput">Name</label>
+                                <input type="text" id="contactNameInput" placeholder="e.g. Amma or Karthik" maxlength="40" autocomplete="name">
+                            </div>
+                            <div class="form-group">
+                                <label for="contactPhoneInput">Indian mobile number</label>
+                                <input type="tel" id="contactPhoneInput" placeholder="+91 98765 43210" autocomplete="tel">
+                            </div>
+                            <p id="contactFormError" class="field-error" role="alert" hidden></p>
+                            <button type="submit" id="contactAddBtn" class="btn-primary btn-full">Add contact</button>
+                        </form>
+                        <div id="trustedContactsList" class="contacts-list"></div>
+                    </div>
                 </article>
 
                 <article class="safety-card">
@@ -389,6 +525,10 @@
                         </div>
                     </div>
                     <button type="submit" class="btn-primary">Plan My Route</button>
+                    <button type="button" id="plannerShareTripBtn" class="btn-outline-primary">
+                        <i class="fas fa-share-nodes" aria-hidden="true"></i>
+                        <span>Share my trip</span>
+                    </button>
                 </form>
 
                 <div class="planner-output">

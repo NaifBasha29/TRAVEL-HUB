@@ -38,6 +38,11 @@ export const APP_CONFIG = {
     maximumAgeMs: 120000,
     enableHighAccuracy: false,
     approximateAccuracyMeters: 1000,
+    sos: {
+      enableHighAccuracy: true,
+      timeoutMs: 8000,
+      maximumAgeMs: 0,
+    },
   },
   weather: {
     baseUrl: 'https://api.open-meteo.com/v1/forecast',
@@ -49,6 +54,13 @@ export const APP_CONFIG = {
     rainWarningThresholdPct: 60,
     rainLookaheadHours: 3,
     attributionUrl: 'https://open-meteo.com/',
+  },
+  safety: {
+    emergencyDial: '112',
+    maxTrustedContacts: 3,
+    contactsStorageKey: 'transporthub.contacts.v1',
+    shareCoordDecimals: 5,
+    osmPinBaseUrl: 'https://www.openstreetmap.org/',
   },
   emergencyNumbers: [
     { number: '112', labelKey: 'emergency.all', priority: true },
@@ -64,7 +76,8 @@ export const APP_CONFIG = {
     liveWeather: true,    // Phase 2 (Open-Meteo)
     nearbyStops: false,   // Deferred to Phase 5 static Chennai GTFS
     auth: false,          // Phase 3
-    safetyReports: false, // Phase 4
+    sosBasics: true,      // Phase 4a (frontend-only)
+    safetyReports: false, // Phase 4b (needs Supabase)
     gtfsData: false,      // Phase 5
   },
 };

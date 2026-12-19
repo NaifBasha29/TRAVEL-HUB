@@ -282,9 +282,48 @@ a.essential-card:hover {
     box-shadow: 0 10px 20px rgba(0, 0, 0, 0.08);
 }
 
+.essential-content--grow {
+    flex: 1;
+    min-width: 0;
+}
+
+.essential-call-link {
+    color: var(--color-danger);
+    text-decoration: none;
+}
+
+.essential-call-link:hover {
+    text-decoration: underline;
+}
+
 .essential-card--emergency {
     position: relative;
     overflow: hidden;
+    flex-wrap: wrap;
+}
+
+.sos-btn-home {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    gap: 0.35rem;
+    min-height: 44px;
+    padding: 0.45rem 0.9rem;
+    background: var(--color-danger);
+    color: #ffffff;
+    border: none;
+    border-radius: 999px;
+    font-size: 0.875rem;
+    font-weight: 700;
+    font-family: inherit;
+    cursor: pointer;
+    flex-shrink: 0;
+    transition: background 0.15s ease, transform 0.15s ease;
+}
+
+.sos-btn-home:hover {
+    background: #dc2626;
+    transform: translateY(-1px);
 }
 
 .essential-card--emergency::before {
@@ -823,6 +862,313 @@ a.essential-card:hover {
     right: 0;
     height: 4px;
     background: var(--color-danger);
+}
+
+.sos-btn-hero {
+    width: 100%;
+    min-height: 72px;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    gap: 1rem;
+    padding: 1rem 1.5rem;
+    margin-bottom: 1.75rem;
+    background: var(--color-danger);
+    color: #ffffff;
+    border: none;
+    border-radius: 1rem;
+    box-shadow: 0 8px 20px rgba(239, 68, 68, 0.28);
+    cursor: pointer;
+    font-family: inherit;
+    text-align: left;
+    transition: background 0.15s ease, transform 0.15s ease;
+}
+
+.sos-btn-hero:hover {
+    background: #dc2626;
+    transform: translateY(-1px);
+}
+
+.sos-btn-hero i {
+    font-size: 1.9rem;
+    flex-shrink: 0;
+}
+
+.sos-btn-hero__text {
+    display: flex;
+    flex-direction: column;
+    gap: 0.1rem;
+}
+
+.sos-btn-hero__text strong {
+    font-size: 1.25rem;
+    font-weight: 700;
+    line-height: 1.2;
+}
+
+.sos-btn-hero__text span {
+    font-size: 0.9rem;
+    opacity: 0.95;
+}
+
+.card-body {
+    padding: 1.25rem 1.5rem;
+    display: flex;
+    flex-direction: column;
+    gap: 0.85rem;
+}
+
+.location-btn--full {
+    width: 100%;
+}
+
+.btn-full {
+    width: 100%;
+}
+
+.btn-outline-primary {
+    width: 100%;
+    margin-top: 0.65rem;
+    min-height: 44px;
+    padding: 0.65rem 1rem;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    gap: 0.5rem;
+    background: var(--color-surface);
+    color: var(--color-primary-dark);
+    border: 1px solid #bfdbfe;
+    border-radius: 0.5rem;
+    font-size: 0.95rem;
+    font-weight: 500;
+    font-family: inherit;
+    cursor: pointer;
+    transition: background 0.15s ease, border-color 0.15s ease;
+}
+
+.btn-outline-primary:hover {
+    background: var(--color-primary-soft);
+    border-color: var(--color-primary);
+}
+
+.offline-note {
+    display: flex;
+    align-items: center;
+    gap: 0.55rem;
+    padding: 0.7rem 0.9rem;
+    border-radius: 0.55rem;
+    background: var(--color-warning-soft);
+    border: 1px solid #fcd34d;
+    color: #92400e;
+    font-size: 0.875rem;
+    font-weight: 500;
+}
+
+.offline-note[hidden] {
+    display: none;
+}
+
+.trip-badge {
+    font-size: 0.85rem;
+    font-weight: 500;
+    color: var(--color-primary-dark);
+    background: var(--color-primary-soft);
+    border: 1px solid #bfdbfe;
+    padding: 0.45rem 0.75rem;
+    border-radius: 0.5rem;
+}
+
+.trip-badge[hidden] {
+    display: none;
+}
+
+.share-preview {
+    background: var(--color-bg);
+    border: 1px solid var(--color-border);
+    border-radius: 0.6rem;
+    padding: 0.8rem 0.9rem;
+    font-size: 0.875rem;
+    line-height: 1.5;
+    color: var(--color-text);
+    white-space: pre-wrap;
+    word-break: break-word;
+}
+
+.share-actions {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 0.55rem;
+}
+
+.share-actions--offline .share-btn--sms {
+    order: -1;
+}
+
+.share-btn {
+    flex: 1 1 110px;
+    min-height: 44px;
+    padding: 0.55rem 0.85rem;
+    border-radius: 0.5rem;
+    border: none;
+    text-decoration: none;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    gap: 0.45rem;
+    font-size: 0.9rem;
+    font-weight: 600;
+    font-family: inherit;
+    cursor: pointer;
+    transition: opacity 0.15s ease, transform 0.15s ease;
+}
+
+.share-btn:hover {
+    opacity: 0.92;
+}
+
+.share-btn[hidden] {
+    display: none;
+}
+
+.share-btn--whatsapp {
+    background: #15803d;
+    color: #ffffff;
+}
+
+.share-btn--sms {
+    background: var(--color-primary-dark);
+    color: #ffffff;
+}
+
+.share-btn--native {
+    background: #334155;
+    color: #ffffff;
+}
+
+.share-btn--compact {
+    flex: 0 0 auto;
+    min-height: 40px;
+    padding: 0.35rem 0.65rem;
+    font-size: 0.82rem;
+}
+
+.share-live-hint {
+    font-size: 0.8rem;
+    color: var(--color-muted);
+    line-height: 1.4;
+}
+
+.privacy-note {
+    display: flex;
+    align-items: flex-start;
+    gap: 0.5rem;
+    font-size: 0.84rem;
+    color: var(--color-muted);
+    background: var(--color-bg);
+    border: 1px solid var(--color-border);
+    padding: 0.65rem 0.8rem;
+    border-radius: 0.5rem;
+}
+
+.privacy-note i {
+    margin-top: 0.15rem;
+    color: var(--color-primary);
+    flex-shrink: 0;
+}
+
+.contact-form .form-group {
+    margin-bottom: 0.85rem;
+}
+
+.field-error {
+    font-size: 0.85rem;
+    color: #991b1b;
+    background: #fef2f2;
+    border: 1px solid #fecaca;
+    border-radius: 0.45rem;
+    padding: 0.5rem 0.7rem;
+    margin-bottom: 0.75rem;
+}
+
+.field-error[hidden] {
+    display: none;
+}
+
+.contacts-list,
+.sheet-contacts-list {
+    display: flex;
+    flex-direction: column;
+    gap: 0.6rem;
+}
+
+.contacts-empty {
+    font-size: 0.875rem;
+    color: var(--color-muted);
+    text-align: center;
+    padding: 0.65rem 0.5rem;
+}
+
+.contact-row {
+    background: var(--color-bg);
+    border: 1px solid var(--color-border);
+    border-radius: 0.6rem;
+    padding: 0.7rem 0.8rem;
+    display: flex;
+    flex-direction: column;
+    gap: 0.5rem;
+}
+
+.contact-row__top {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 0.5rem;
+}
+
+.contact-row__info {
+    display: flex;
+    flex-direction: column;
+    min-width: 0;
+}
+
+.contact-row__info strong {
+    font-size: 0.95rem;
+    color: var(--color-text);
+    word-break: break-word;
+}
+
+.contact-row__info span {
+    font-size: 0.82rem;
+    color: var(--color-muted);
+}
+
+.contact-remove-btn {
+    min-width: 40px;
+    min-height: 40px;
+    border: 1px solid transparent;
+    background: transparent;
+    color: var(--color-muted);
+    font-size: 1.25rem;
+    border-radius: 0.45rem;
+    cursor: pointer;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+}
+
+.contact-remove-btn:hover {
+    background: var(--color-danger-soft);
+    color: var(--color-danger);
+}
+
+.contact-row__actions {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 0.45rem;
+}
+
+.contact-row__actions--offline .share-btn--sms {
+    order: -1;
 }
 
 .card-header {
@@ -1461,6 +1807,124 @@ a.essential-card:hover {
     width: 100%;
 }
 
+/* Dual-Mode Sheet: Emergency SOS & Calm Share Trip */
+.modal-content--sheet {
+    max-width: 480px;
+    display: flex;
+    flex-direction: column;
+    gap: 1rem;
+    padding: 1.75rem 1.5rem 1.5rem;
+    border-top: 5px solid var(--color-danger);
+}
+
+.modal-content--trip {
+    border-top-color: var(--color-primary);
+}
+
+.sos-sheet-header {
+    text-align: center;
+    padding-right: 1.5rem;
+    padding-left: 1.5rem;
+}
+
+.sos-sheet-icon {
+    font-size: 2rem;
+    color: var(--color-danger);
+    margin-bottom: 0.35rem;
+}
+
+.modal-content--trip .sos-sheet-icon {
+    color: var(--color-primary);
+}
+
+.sos-sheet-header h2 {
+    font-size: 1.4rem;
+    color: var(--color-text);
+    margin-bottom: 0.3rem;
+}
+
+.sos-sheet-subtitle {
+    font-size: 0.9rem;
+    color: var(--color-muted);
+    line-height: 1.45;
+}
+
+.btn-sos-call {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    gap: 0.65rem;
+    width: 100%;
+    min-height: 56px;
+    background: var(--color-danger);
+    color: #ffffff;
+    text-decoration: none;
+    border-radius: 0.75rem;
+    font-size: 1.2rem;
+    font-weight: 700;
+    box-shadow: 0 6px 16px rgba(239, 68, 68, 0.25);
+    transition: background 0.15s ease;
+}
+
+.btn-sos-call:hover {
+    background: #dc2626;
+}
+
+.btn-sos-call[hidden] {
+    display: none;
+}
+
+.sheet-section {
+    display: flex;
+    flex-direction: column;
+    gap: 0.55rem;
+}
+
+.sheet-location-row {
+    display: flex;
+    gap: 0.5rem;
+}
+
+.sheet-location-row .location-btn {
+    width: 100%;
+}
+
+.sheet-micro-note {
+    font-size: 0.78rem;
+    color: var(--color-muted);
+    line-height: 1.35;
+}
+
+.sheet-micro-note[hidden] {
+    display: none;
+}
+
+.sheet-section-title {
+    font-size: 0.95rem;
+    font-weight: 600;
+    color: var(--color-text);
+}
+
+.subtle-emergency-link {
+    text-align: center;
+    font-size: 0.85rem;
+    color: var(--color-muted);
+    padding-top: 0.5rem;
+    border-top: 1px solid var(--color-border);
+    display: flex;
+    justify-content: center;
+    gap: 0.35rem;
+}
+
+.subtle-emergency-link[hidden] {
+    display: none;
+}
+
+.subtle-emergency-link a {
+    color: var(--color-danger);
+    font-weight: 600;
+}
+
 /* Toast Notifications */
 @keyframes slideIn {
     from {
@@ -1647,6 +2111,19 @@ a.essential-card:hover {
     .location-btn--compact {
         min-height: 44px;
         padding: 0.4rem 0.75rem;
+    }
+
+    .sos-btn-hero {
+        justify-content: flex-start;
+    }
+
+    .share-btn--compact {
+        min-height: 44px;
+    }
+
+    .contact-remove-btn {
+        min-width: 44px;
+        min-height: 44px;
     }
 
     .app-footer {

@@ -10,19 +10,17 @@ export function isGeolocationSupported() {
   return typeof navigator !== 'undefined' && 'geolocation' in navigator;
 }
 
-export function getCurrentPosition() {
+export function getCurrentPosition(overrides = {}) {
   if (!isGeolocationSupported()) {
     return Promise.reject(
       createLocationError('UNSUPPORTED', 'Geolocation API is not available.')
     );
   }
 
-  const {
-    timeoutMs,
-    maximumAgeMs,
-    enableHighAccuracy,
-    approximateAccuracyMeters,
-  } = APP_CONFIG.geolocation;
+  const defaults = APP_CONFIG.geolocation;
+  const enableHighAccuracy = overrides.enableHighAccuracy ?? defaults.enableHighAccuracy;
+  const timeout = overrides.timeoutMs ?? defaults.timeoutMs;
+  const maximumAge = overrides.maximumAgeMs ?? defaults.maximumAgeMs;
 
   return new Promise((resolve, reject) => {
     navigator.geolocation.getCurrentPosition(
@@ -36,22 +34,30 @@ export function getCurrentPosition() {
           lat,
           lon,
           accuracy,
-          isApproximate: accuracy !== null && accuracy > approximateAccuracyMeters,
+          capturedAt: Number.isFinite(position.timestamp) ? position.timestamp : Date.now(),
+          isApproximate: accuracy !== null && accuracy > defaults.approximateAccuracyMeters,
         });
       },
       (error) => {
-        if (error.code === error.PERMISSION_DENIED) {
+        // Fall back to standard numeric codes if constants are absent on error objects.
+        const deniedCode = error?.PERMISSION_DENIED ?? 1;
+        const unavailableCode = error?.POSITION_UNAVAILABLE ?? 2;
+        const timeoutCode = error?.TIMEOUT ?? 3;
+
+        if (error?.code === deniedCode) {
           reject(createLocationError('PERMISSION_DENIED', 'Location permission denied.'));
-        } else if (error.code === error.TIMEOUT) {
+        } else if (error?.code === timeoutCode) {
           reject(createLocationError('TIMEOUT', 'Location request timed out.'));
+        } else if (error?.code === unavailableCode) {
+          reject(createLocationError('POSITION_UNAVAILABLE', 'Location position unavailable.'));
         } else {
           reject(createLocationError('POSITION_UNAVAILABLE', 'Location position unavailable.'));
         }
       },
       {
         enableHighAccuracy,
-        timeout: timeoutMs,
-        maximumAge: maximumAgeMs,
+        timeout,
+        maximumAge,
       }
     );
   });
