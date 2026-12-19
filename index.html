@@ -1,0 +1,553 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>TransportHub - Your Journey Companion</title>
+    <link rel="stylesheet" href="style.css">
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700&display=swap" rel="stylesheet">
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.0.0/css/all.min.css">
+</head>
+<body>
+    <!-- Navigation -->
+    <nav class="navbar">
+        <div class="nav-container">
+            <div class="nav-brand">
+                <i class="fas fa-route"></i>
+                <span>TransportHub</span>
+            </div>
+            <ul class="nav-menu">
+                <li><a href="#home" class="nav-link active" data-page="home">Home</a></li>
+                <li><a href="#transport" class="nav-link" data-page="transport">Transport</a></li>
+                <li><a href="#safety" class="nav-link" data-page="safety">Safety</a></li>
+                <li><a href="#planner" class="nav-link" data-page="planner">Route Planner</a></li>
+                <li><a href="#profile" class="nav-link" data-page="profile">Profile</a></li>
+            </ul>
+            <div class="nav-auth">
+                <button class="btn-auth" id="authBtn">Login</button>
+            </div>
+        </div>
+    </nav>
+
+    <!-- Auth Modal -->
+    <div id="authModal" class="modal">
+        <div class="modal-content">
+            <span class="close">&times;</span>
+            <div class="auth-form">
+                <h2 id="authTitle">Welcome Back</h2>
+                <form id="authForm">
+                    <div class="form-group">
+                        <input type="email" id="email" placeholder="Email" required>
+                    </div>
+                    <div class="form-group">
+                        <input type="password" id="password" placeholder="Password" required>
+                    </div>
+                    <button type="submit" class="btn-primary" id="authSubmit">Sign In</button>
+                </form>
+                <p class="auth-switch">
+                    <span id="authSwitchText">Don't have an account?</span>
+                    <a href="#" id="authSwitchLink">Sign up</a>
+                </p>
+            </div>
+        </div>
+    </div>
+
+    <!-- Main Content -->
+    <main class="main-content">
+        <!-- Home Page -->
+        <div id="homePage" class="page active">
+            <section class="hero">
+                <div class="hero-content">
+                    <h1>Your Journey Starts Here</h1>
+                    <p>Navigate your city with confidence using real-time transport updates, safety alerts, and intelligent route planning.</p>
+                    <div class="hero-actions">
+                        <button class="btn-primary" onclick="showPage('planner')">Plan Route</button>
+                        <button class="btn-secondary" onclick="showPage('transport')">View Transport</button>
+                    </div>
+                </div>
+                <div class="hero-image">
+                    <i class="fas fa-map-marked-alt"></i>
+                </div>
+            </section>
+
+            <section class="stats-grid">
+                <div class="stat-card">
+                    <div class="stat-icon">
+                        <i class="fas fa-bus"></i>
+                    </div>
+                    <div class="stat-content">
+                        <h3>Active Routes</h3>
+                        <p class="stat-number">127</p>
+                        <span class="stat-change positive">+5 today</span>
+                    </div>
+                </div>
+                <div class="stat-card">
+                    <div class="stat-icon">
+                        <i class="fas fa-clock"></i>
+                    </div>
+                    <div class="stat-content">
+                        <h3>Avg. Wait Time</h3>
+                        <p class="stat-number">8 min</p>
+                        <span class="stat-change positive">-2 min</span>
+                    </div>
+                </div>
+                <div class="stat-card">
+                    <div class="stat-icon">
+                        <i class="fas fa-shield-alt"></i>
+                    </div>
+                    <div class="stat-content">
+                        <h3>Safety Score</h3>
+                        <p class="stat-number">98%</p>
+                        <span class="stat-change positive">+1%</span>
+                    </div>
+                </div>
+                <div class="stat-card">
+                    <div class="stat-icon">
+                        <i class="fas fa-users"></i>
+                    </div>
+                    <div class="stat-content">
+                        <h3>Active Users</h3>
+                        <p class="stat-number">15.2k</p>
+                        <span class="stat-change positive">+850</span>
+                    </div>
+                </div>
+            </section>
+
+            <section class="quick-actions">
+                <h2>Quick Actions</h2>
+                <div class="actions-grid">
+                    <div class="action-card" onclick="showPage('planner')">
+                        <i class="fas fa-route"></i>
+                        <h3>Plan Route</h3>
+                        <p>Find the best path to your destination</p>
+                    </div>
+                    <div class="action-card" onclick="showNearbyStops()">
+                        <i class="fas fa-map-pin"></i>
+                        <h3>Nearby Stops</h3>
+                        <p>Find transport stops near you</p>
+                    </div>
+                    <div class="action-card" onclick="showLiveUpdates()">
+                        <i class="fas fa-broadcast-tower"></i>
+                        <h3>Live Updates</h3>
+                        <p>Real-time transport information</p>
+                    </div>
+                    <div class="action-card" onclick="showSafetyAlerts()">
+                        <i class="fas fa-exclamation-triangle"></i>
+                        <h3>Safety Alerts</h3>
+                        <p>Current safety information</p>
+                    </div>
+                </div>
+            </section>
+        </div>
+
+        <!-- Transport Page -->
+        <div id="transportPage" class="page">
+            <div class="page-header">
+                <h1>Transport Information</h1>
+                <p>Real-time updates and schedules</p>
+            </div>
+            
+            <div class="transport-grid">
+                <div class="transport-card">
+                    <div class="transport-header">
+                        <i class="fas fa-bus"></i>
+                        <h3>Bus Routes</h3>
+                    </div>
+                    <div class="route-list">
+                        <div class="route-item">
+                            <span class="route-number">42</span>
+                            <div class="route-info">
+                                <h4>Downtown Express</h4>
+                                <p>Next: 5 min • Status: On time</p>
+                            </div>
+                        </div>
+                        <div class="route-item">
+                            <span class="route-number">18</span>
+                            <div class="route-info">
+                                <h4>Airport Shuttle</h4>
+                                <p>Next: 12 min • Status: Delayed</p>
+                            </div>
+                        </div>
+                        <div class="route-item">
+                            <span class="route-number">7</span>
+                            <div class="route-info">
+                                <h4>University Loop</h4>
+                                <p>Next: 3 min • Status: On time</p>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+
+                <div class="transport-card">
+                    <div class="transport-header">
+                        <i class="fas fa-train"></i>
+                        <h3>Metro Lines</h3>
+                    </div>
+                    <div class="route-list">
+                        <div class="route-item">
+                            <span class="route-number metro-red">R</span>
+                            <div class="route-info">
+                                <h4>Red Line</h4>
+                                <p>Next: 4 min • Status: On time</p>
+                            </div>
+                        </div>
+                        <div class="route-item">
+                            <span class="route-number metro-blue">B</span>
+                            <div class="route-info">
+                                <h4>Blue Line</h4>
+                                <p>Next: 8 min • Status: On time</p>
+                            </div>
+                        </div>
+                        <div class="route-item">
+                            <span class="route-number metro-green">G</span>
+                            <div class="route-info">
+                                <h4>Green Line</h4>
+                                <p>Next: 15 min • Status: Maintenance</p>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+
+                <div class="transport-card weather-widget">
+                    <div class="transport-header">
+                        <i class="fas fa-cloud-sun"></i>
+                        <h3>Weather Conditions</h3>
+                    </div>
+                    <div class="weather-info">
+                        <div class="weather-main">
+                            <span class="temperature">22°C</span>
+                            <span class="condition">Partly Cloudy</span>
+                        </div>
+                        <div class="weather-details">
+                            <div class="weather-item">
+                                <i class="fas fa-wind"></i>
+                                <span>15 km/h</span>
+                            </div>
+                            <div class="weather-item">
+                                <i class="fas fa-eye"></i>
+                                <span>10 km</span>
+                            </div>
+                            <div class="weather-item">
+                                <i class="fas fa-tint"></i>
+                                <span>65%</span>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+
+                <div class="transport-card">
+                    <div class="transport-header">
+                        <i class="fas fa-exclamation-circle"></i>
+                        <h3>Service Alerts</h3>
+                    </div>
+                    <div class="alert-list">
+                        <div class="alert-item warning">
+                            <i class="fas fa-construction"></i>
+                            <div>
+                                <h4>Construction Delay</h4>
+                                <p>Route 42 - Expect 10 min delays</p>
+                            </div>
+                        </div>
+                        <div class="alert-item info">
+                            <i class="fas fa-info-circle"></i>
+                            <div>
+                                <h4>New Service</h4>
+                                <p>Route 25 now runs until midnight</p>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <!-- Safety Page -->
+        <div id="safetyPage" class="page">
+            <div class="page-header">
+                <h1>Safety Information</h1>
+                <p>Stay informed about safety conditions and emergency resources</p>
+            </div>
+
+            <div class="safety-grid">
+                <div class="safety-card emergency">
+                    <div class="card-header">
+                        <i class="fas fa-phone-alt"></i>
+                        <h3>Emergency Contacts</h3>
+                    </div>
+                    <div class="emergency-list">
+                        <div class="emergency-item">
+                            <span class="emergency-number">911</span>
+                            <span>Police/Fire/Medical</span>
+                        </div>
+                        <div class="emergency-item">
+                            <span class="emergency-number">311</span>
+                            <span>City Services</span>
+                        </div>
+                        <div class="emergency-item">
+                            <span class="emergency-number">211</span>
+                            <span>Community Services</span>
+                        </div>
+                    </div>
+                </div>
+
+                <div class="safety-card">
+                    <div class="card-header">
+                        <i class="fas fa-shield-alt"></i>
+                        <h3>Safety Tips</h3>
+                    </div>
+                    <ul class="safety-tips">
+                        <li>Stay aware of your surroundings</li>
+                        <li>Keep valuables secure and out of sight</li>
+                        <li>Use well-lit stops and stations</li>
+                        <li>Have emergency contacts readily available</li>
+                        <li>Report suspicious activity immediately</li>
+                    </ul>
+                </div>
+
+                <div class="safety-card">
+                    <div class="card-header">
+                        <i class="fas fa-map-marked"></i>
+                        <h3>Safe Routes</h3>
+                    </div>
+                    <div class="route-safety">
+                        <div class="safety-route high">
+                            <i class="fas fa-check-circle"></i>
+                            <span>Downtown → University</span>
+                            <span class="safety-level">High Safety</span>
+                        </div>
+                        <div class="safety-route medium">
+                            <i class="fas fa-exclamation-circle"></i>
+                            <span>Airport → City Center</span>
+                            <span class="safety-level">Medium Safety</span>
+                        </div>
+                        <div class="safety-route low">
+                            <i class="fas fa-times-circle"></i>
+                            <span>Industrial → Residential</span>
+                            <span class="safety-level">Exercise Caution</span>
+                        </div>
+                    </div>
+                </div>
+
+                <div class="safety-card">
+                    <div class="card-header">
+                        <i class="fas fa-bell"></i>
+                        <h3>Recent Incidents</h3>
+                    </div>
+                    <div class="incident-list">
+                        <div class="incident-item resolved">
+                            <div class="incident-time">2 hours ago</div>
+                            <div class="incident-desc">Minor delay on Route 18 - Resolved</div>
+                        </div>
+                        <div class="incident-item active">
+                            <div class="incident-time">45 min ago</div>
+                            <div class="incident-desc">Traffic congestion on Main St</div>
+                        </div>
+                        <div class="incident-item resolved">
+                            <div class="incident-time">Yesterday</div>
+                            <div class="incident-desc">Signal malfunction at 5th Ave - Fixed</div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <!-- Route Planner Page -->
+        <div id="plannerPage" class="page">
+            <div class="page-header">
+                <h1>Route Planner</h1>
+                <p>Find the best route for your journey</p>
+            </div>
+
+            <div class="planner-container">
+                <div class="planner-form">
+                    <div class="form-group">
+                        <label>From</label>
+                        <input type="text" id="fromLocation" placeholder="Enter starting location">
+                    </div>
+                    <div class="form-group">
+                        <label>To</label>
+                        <input type="text" id="toLocation" placeholder="Enter destination">
+                    </div>
+                    <div class="form-group">
+                        <label>Travel Time</label>
+                        <select id="travelTime">
+                            <option value="now">Leave now</option>
+                            <option value="depart">Depart at specific time</option>
+                            <option value="arrive">Arrive by specific time</option>
+                        </select>
+                    </div>
+                    <div class="form-group">
+                        <label>Transport Mode</label>
+                        <div class="transport-modes">
+                            <button type="button" class="mode-btn active" data-mode="all">
+                                <i class="fas fa-globe"></i> All
+                            </button>
+                            <button type="button" class="mode-btn" data-mode="bus">
+                                <i class="fas fa-bus"></i> Bus
+                            </button>
+                            <button type="button" class="mode-btn" data-mode="metro">
+                                <i class="fas fa-train"></i> Metro
+                            </button>
+                            <button type="button" class="mode-btn" data-mode="walk">
+                                <i class="fas fa-walking"></i> Walk
+                            </button>
+                        </div>
+                    </div>
+                    <button class="btn-primary" onclick="planRoute()">Plan My Route</button>
+                </div>
+
+                <div class="route-results" id="routeResults">
+                    <div class="route-option">
+                        <div class="route-header">
+                            <div class="route-time">
+                                <span class="duration">25 min</span>
+                                <span class="arrival">Arrives 2:45 PM</span>
+                            </div>
+                            <div class="route-cost">$3.50</div>
+                        </div>
+                        <div class="route-steps">
+                            <div class="step">
+                                <i class="fas fa-walking"></i>
+                                <span>Walk 5 min to Central Station</span>
+                            </div>
+                            <div class="step">
+                                <i class="fas fa-train"></i>
+                                <span>Red Line to University (15 min)</span>
+                            </div>
+                            <div class="step">
+                                <i class="fas fa-walking"></i>
+                                <span>Walk 5 min to destination</span>
+                            </div>
+                        </div>
+                    </div>
+
+                    <div class="route-option">
+                        <div class="route-header">
+                            <div class="route-time">
+                                <span class="duration">32 min</span>
+                                <span class="arrival">Arrives 2:52 PM</span>
+                            </div>
+                            <div class="route-cost">$2.75</div>
+                        </div>
+                        <div class="route-steps">
+                            <div class="step">
+                                <i class="fas fa-walking"></i>
+                                <span>Walk 3 min to Bus Stop A</span>
+                            </div>
+                            <div class="step">
+                                <i class="fas fa-bus"></i>
+                                <span>Route 42 to University (22 min)</span>
+                            </div>
+                            <div class="step">
+                                <i class="fas fa-walking"></i>
+                                <span>Walk 7 min to destination</span>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <!-- Profile Page -->
+        <div id="profilePage" class="page">
+            <div class="page-header">
+                <h1>My Profile</h1>
+                <p>Manage your account and preferences</p>
+            </div>
+
+            <div class="profile-container">
+                <div class="profile-card">
+                    <div class="profile-avatar">
+                        <i class="fas fa-user"></i>
+                    </div>
+                    <div class="profile-info">
+                        <h3 id="userName">John Doe</h3>
+                        <p id="userEmail">john.doe@example.com</p>
+                        <span class="member-since">Member since March 2024</span>
+                    </div>
+                </div>
+
+                <div class="profile-stats">
+                    <div class="stat-item">
+                        <i class="fas fa-route"></i>
+                        <div>
+                            <span class="stat-number">47</span>
+                            <span class="stat-label">Routes Planned</span>
+                        </div>
+                    </div>
+                    <div class="stat-item">
+                        <i class="fas fa-clock"></i>
+                        <div>
+                            <span class="stat-number">12.5h</span>
+                            <span class="stat-label">Time Saved</span>
+                        </div>
+                    </div>
+                    <div class="stat-item">
+                        <i class="fas fa-leaf"></i>
+                        <div>
+                            <span class="stat-number">45kg</span>
+                            <span class="stat-label">CO₂ Saved</span>
+                        </div>
+                    </div>
+                </div>
+
+                <div class="preferences-section">
+                    <h3>Preferences</h3>
+                    <div class="preference-item">
+                        <label>
+                            <input type="checkbox" checked> Push notifications
+                        </label>
+                    </div>
+                    <div class="preference-item">
+                        <label>
+                            <input type="checkbox" checked> Email alerts
+                        </label>
+                    </div>
+                    <div class="preference-item">
+                        <label>
+                            <input type="checkbox"> Share location for better routes
+                        </label>
+                    </div>
+                    <div class="preference-item">
+                        <label>Preferred transport mode:</label>
+                        <select>
+                            <option>All available</option>
+                            <option>Bus priority</option>
+                            <option>Metro priority</option>
+                            <option>Walking friendly</option>
+                        </select>
+                    </div>
+                </div>
+
+                <div class="recent-activity">
+                    <h3>Recent Activity</h3>
+                    <div class="activity-list">
+                        <div class="activity-item">
+                            <i class="fas fa-route"></i>
+                            <div>
+                                <span>Planned route to Downtown</span>
+                                <time>2 hours ago</time>
+                            </div>
+                        </div>
+                        <div class="activity-item">
+                            <i class="fas fa-bus"></i>
+                            <div>
+                                <span>Checked Bus Route 42 schedule</span>
+                                <time>Yesterday</time>
+                            </div>
+                        </div>
+                        <div class="activity-item">
+                            <i class="fas fa-bell"></i>
+                            <div>
+                                <span>Received safety alert</span>
+                                <time>2 days ago</time>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </main>
+
+    <script src="script.js"></script>
+</body>
+</html>
