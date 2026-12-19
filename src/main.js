@@ -2,6 +2,8 @@ import './styles/main.css';
 import { APP_CONFIG } from './config/app.js';
 import { t } from './i18n/strings.js';
 import { loadPreferences, updatePreference } from './state/preferences.js';
+import { createRouteMap } from './services/map.js';
+import { createAutocomplete } from './ui/autocomplete.js';
 import { initNavigation, showPage } from './ui/navigation.js';
 import { initAuthModal } from './ui/modal.js';
 import { showNotification } from './ui/notifications.js';
@@ -11,6 +13,14 @@ const MODE_LABEL_KEYS = {
   bus: 'notify.modeBus',
   metro: 'notify.modeMetro',
   walk: 'notify.modeWalk',
+};
+
+let routeMap = null;
+let mapInitPromise = null;
+let mapUnavailable = false;
+const selectedPlaces = {
+  from: null,
+  to: null,
 };
 
 function renderEmergencyContacts() {
@@ -53,6 +63,86 @@ function applyModeToButtons(mode) {
   });
 }
 
+function showMapFallback() {
+  mapUnavailable = true;
+  const mapEl = document.getElementById('plannerMap');
+  const loadingEl = document.getElementById('mapLoading');
+  const fallbackEl = document.getElementById('mapFallback');
+  if (loadingEl) loadingEl.hidden = true;
+  if (mapEl) mapEl.hidden = true;
+  if (fallbackEl) fallbackEl.hidden = false;
+}
+
+function hideMapLoading() {
+  const loadingEl = document.getElementById('mapLoading');
+  if (loadingEl) loadingEl.hidden = true;
+}
+
+function ensurePlannerMap() {
+  if (mapUnavailable) {
+    return;
+  }
+  if (routeMap) {
+    window.requestAnimationFrame(() => {
+      routeMap.resize();
+    });
+    return;
+  }
+  if (mapInitPromise) {
+    return;
+  }
+
+  const mapEl = document.getElementById('plannerMap');
+  if (!mapEl) {
+    return;
+  }
+
+  mapInitPromise = createRouteMap(mapEl, {
+    onReady: () => {
+      hideMapLoading();
+    },
+    onError: () => {
+      showMapFallback();
+    },
+  }).then((instance) => {
+    if (!instance) {
+      showMapFallback();
+      return null;
+    }
+    routeMap = instance;
+    if (selectedPlaces.from || selectedPlaces.to) {
+      routeMap.setBothMarkers(selectedPlaces.from, selectedPlaces.to);
+    }
+    window.requestAnimationFrame(() => {
+      routeMap.resize();
+    });
+    return instance;
+  });
+}
+
+function renderResultCard(routeResults, { iconClass, title, body }) {
+  if (!routeResults) {
+    return;
+  }
+  routeResults.textContent = '';
+
+  const box = document.createElement('div');
+  box.className = 'empty-state empty-state--card';
+
+  const icon = document.createElement('i');
+  icon.className = iconClass;
+  icon.setAttribute('aria-hidden', 'true');
+
+  const heading = document.createElement('h3');
+  heading.textContent = title;
+
+  const desc = document.createElement('p');
+  desc.textContent = body;
+
+  box.append(icon, heading, desc);
+  routeResults.appendChild(box);
+}
+
 function initPreferencesAndPlanner() {
   let prefs = loadPreferences();
   const prefModeSelect = document.getElementById('prefMode');
@@ -61,7 +151,12 @@ function initPreferencesAndPlanner() {
   const prefShareLocation = document.getElementById('prefShareLocation');
   const plannerForm = document.getElementById('plannerForm');
   const fromInput = document.getElementById('fromLocation');
+  const fromList = document.getElementById('fromResults');
+  const fromClear = document.getElementById('fromClear');
   const toInput = document.getElementById('toLocation');
+  const toList = document.getElementById('toResults');
+  const toClear = document.getElementById('toClear');
+  const swapBtn = document.getElementById('swapLocationsBtn');
   const routeResults = document.getElementById('routeResults');
 
   applyModeToButtons(prefs.preferredMode);
@@ -117,48 +212,108 @@ function initPreferencesAndPlanner() {
     });
   }
 
+  const fromAutocomplete = fromInput && fromList
+    ? createAutocomplete({
+      inputEl: fromInput,
+      listEl: fromList,
+      clearBtnEl: fromClear,
+      idPrefix: 'from',
+      onSelect: (place) => {
+        selectedPlaces.from = place;
+        routeMap?.setMarker('from', place);
+      },
+    })
+    : null;
+
+  const toAutocomplete = toInput && toList
+    ? createAutocomplete({
+      inputEl: toInput,
+      listEl: toList,
+      clearBtnEl: toClear,
+      idPrefix: 'to',
+      onSelect: (place) => {
+        selectedPlaces.to = place;
+        routeMap?.setMarker('to', place);
+      },
+    })
+    : null;
+
+  if (swapBtn && fromAutocomplete && toAutocomplete) {
+    swapBtn.addEventListener('click', () => {
+      const prevFrom = selectedPlaces.from;
+      const prevTo = selectedPlaces.to;
+      selectedPlaces.from = prevTo;
+      selectedPlaces.to = prevFrom;
+      fromAutocomplete.setValue(prevTo);
+      toAutocomplete.setValue(prevFrom);
+      routeMap?.setBothMarkers(selectedPlaces.from, selectedPlaces.to);
+      if (prevFrom || prevTo) {
+        showNotification(t('notify.plannerSwapped'), 'info', 2500);
+      }
+    });
+  }
+
   if (plannerForm && fromInput && toInput) {
     plannerForm.addEventListener('submit', (event) => {
       event.preventDefault();
-      const from = fromInput.value.trim();
-      const to = toInput.value.trim();
+      const fromText = fromInput.value.trim();
+      const toText = toInput.value.trim();
 
-      fromInput.classList.toggle('input-error', !from);
-      toInput.classList.toggle('input-error', !to);
+      fromInput.classList.toggle('input-error', !fromText);
+      toInput.classList.toggle('input-error', !toText);
 
-      if (!from || !to) {
+      if (!fromText || !toText) {
         showNotification(t('notify.plannerEmpty'), 'error');
-        (!from ? fromInput : toInput).focus();
+        (!fromText ? fromInput : toInput).focus();
+        return;
+      }
+
+      if (!selectedPlaces.from) {
+        fromInput.classList.add('input-error');
+        const msg = t('notify.plannerPickSuggestion', { field: t('planner.fieldFrom') });
+        renderResultCard(routeResults, {
+          iconClass: 'fas fa-search-location',
+          title: t('planner.previewUnavailable'),
+          body: msg,
+        });
+        showNotification(msg, 'warning');
+        fromInput.focus();
+        return;
+      }
+
+      if (!selectedPlaces.to) {
+        toInput.classList.add('input-error');
+        const msg = t('notify.plannerPickSuggestion', { field: t('planner.fieldTo') });
+        renderResultCard(routeResults, {
+          iconClass: 'fas fa-search-location',
+          title: t('planner.previewUnavailable'),
+          body: msg,
+        });
+        showNotification(msg, 'warning');
+        toInput.focus();
         return;
       }
 
       const modeLabel = t(MODE_LABEL_KEYS[prefs.preferredMode] || 'notify.modeAll');
-      const noticeMessage = t('notify.plannerSoon', { from, to, mode: modeLabel });
+      const body = t('planner.placesPinnedBody', {
+        from: selectedPlaces.from.name,
+        to: selectedPlaces.to.name,
+        mode: modeLabel,
+      });
 
-      if (routeResults) {
-        routeResults.textContent = '';
-        const box = document.createElement('div');
-        box.className = 'empty-state empty-state--card';
-
-        const icon = document.createElement('i');
-        icon.className = 'fas fa-map-location-dot';
-        icon.setAttribute('aria-hidden', 'true');
-
-        const title = document.createElement('h3');
-        title.textContent = t('planner.previewUnavailable');
-
-        const desc = document.createElement('p');
-        desc.textContent = noticeMessage;
-
-        box.append(icon, title, desc);
-        routeResults.appendChild(box);
-      }
-
-      showNotification(noticeMessage, 'info');
-    });
-
-    [fromInput, toInput].forEach((input) => {
-      input.addEventListener('input', () => input.classList.remove('input-error'));
+      renderResultCard(routeResults, {
+        iconClass: 'fas fa-map-pin',
+        title: t('planner.placesPinnedTitle'),
+        body,
+      });
+      showNotification(
+        t('notify.plannerPinned', {
+          from: selectedPlaces.from.name,
+          to: selectedPlaces.to.name,
+          mode: modeLabel,
+        }),
+        'info'
+      );
     });
   }
 }
@@ -198,11 +353,17 @@ function initKeyboardShortcuts() {
 
 function bootstrap() {
   renderEmergencyContacts();
-  initNavigation();
   initAuthModal();
   initPreferencesAndPlanner();
   initQuickActions();
   initKeyboardShortcuts();
+  initNavigation({
+    onPageChange: (pageName) => {
+      if (pageName === 'planner') {
+        ensurePlannerMap();
+      }
+    },
+  });
 }
 
 document.addEventListener('DOMContentLoaded', bootstrap);

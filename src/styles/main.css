@@ -638,9 +638,16 @@ a.essential-card:hover {
 /* Route Planner */
 .planner-container {
     display: grid;
-    grid-template-columns: 1fr 1.6fr;
+    grid-template-columns: minmax(300px, 380px) minmax(0, 1fr);
     gap: 2rem;
     align-items: start;
+}
+
+.planner-output {
+    display: flex;
+    flex-direction: column;
+    gap: 1.25rem;
+    min-width: 0;
 }
 
 .planner-form {
@@ -648,6 +655,244 @@ a.essential-card:hover {
     padding: 1.75rem;
     border-radius: 1rem;
     box-shadow: 0 4px 6px rgba(0, 0, 0, 0.05);
+    min-width: 0;
+}
+
+.autocomplete {
+    position: relative;
+}
+
+.form-group .autocomplete input {
+    padding-right: 2.75rem;
+}
+
+.autocomplete-clear {
+    position: absolute;
+    right: 0.2rem;
+    top: 50%;
+    transform: translateY(-50%);
+    width: 40px;
+    height: 40px;
+    border: none;
+    background: transparent;
+    color: var(--color-muted);
+    font-size: 1.35rem;
+    line-height: 1;
+    cursor: pointer;
+    border-radius: 0.45rem;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+}
+
+.autocomplete-clear[hidden] {
+    display: none;
+}
+
+.autocomplete-clear:hover {
+    color: var(--color-text);
+    background: var(--color-bg);
+}
+
+.autocomplete-list {
+    position: absolute;
+    top: calc(100% + 0.35rem);
+    left: 0;
+    right: 0;
+    z-index: 500;
+    list-style: none;
+    background: var(--color-surface);
+    border: 1px solid var(--color-border);
+    border-radius: 0.65rem;
+    box-shadow: 0 12px 28px rgba(0, 0, 0, 0.14);
+    max-height: 280px;
+    overflow-y: auto;
+    padding: 0.25rem;
+}
+
+.autocomplete-list[hidden] {
+    display: none;
+}
+
+.autocomplete-option {
+    padding: 0.65rem 0.8rem;
+    min-height: 44px;
+    border-radius: 0.45rem;
+    cursor: pointer;
+    display: flex;
+    flex-direction: column;
+    justify-content: center;
+    gap: 0.1rem;
+}
+
+.autocomplete-option:hover,
+.autocomplete-option.is-active {
+    background: var(--color-primary-soft);
+}
+
+.autocomplete-option__name {
+    font-size: 0.95rem;
+    font-weight: 500;
+    color: var(--color-text);
+}
+
+.autocomplete-option__context {
+    font-size: 0.8rem;
+    color: var(--color-muted);
+}
+
+.autocomplete-status {
+    padding: 0.75rem 0.85rem;
+    font-size: 0.875rem;
+    color: var(--color-muted);
+}
+
+.autocomplete-status--error {
+    color: #991b1b;
+    background: #fef2f2;
+    border-radius: 0.45rem;
+}
+
+.swap-row {
+    display: flex;
+    justify-content: flex-end;
+    margin: -0.5rem 0 0.75rem;
+}
+
+.swap-btn {
+    display: inline-flex;
+    align-items: center;
+    gap: 0.4rem;
+    min-height: 36px;
+    padding: 0.3rem 0.75rem;
+    border: 1px solid var(--color-border);
+    background: var(--color-bg);
+    color: var(--color-primary);
+    border-radius: 0.5rem;
+    font-size: 0.85rem;
+    font-weight: 500;
+    font-family: inherit;
+    cursor: pointer;
+    transition: background 0.15s ease, border-color 0.15s ease;
+}
+
+.swap-btn:hover {
+    background: var(--color-primary-soft);
+    border-color: #bfdbfe;
+}
+
+.planner-map-card {
+    background: var(--color-surface);
+    border-radius: 1rem;
+    box-shadow: 0 4px 6px rgba(0, 0, 0, 0.05);
+    overflow: hidden;
+    min-width: 0;
+}
+
+.planner-map-stage {
+    position: relative;
+    width: 100%;
+    height: 420px;
+    background: #e2e8f0;
+}
+
+.planner-map {
+    width: 100%;
+    height: 100%;
+}
+
+.planner-map[hidden] {
+    display: none;
+}
+
+.map-overlay {
+    position: absolute;
+    inset: 0;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    gap: 0.6rem;
+    background: #f1f5f9;
+    color: var(--color-muted);
+    font-size: 0.95rem;
+    z-index: 10;
+}
+
+.map-overlay[hidden] {
+    display: none;
+}
+
+.map-fallback {
+    position: absolute;
+    inset: 0;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    gap: 0.45rem;
+    padding: 1.5rem;
+    text-align: center;
+    background: #f8fafc;
+    color: var(--color-muted);
+    z-index: 15;
+}
+
+.map-fallback[hidden] {
+    display: none;
+}
+
+.map-fallback i {
+    font-size: 2rem;
+    color: #94a3b8;
+    margin-bottom: 0.25rem;
+}
+
+.map-fallback h3 {
+    color: var(--color-text);
+    font-size: 1.05rem;
+    font-weight: 600;
+}
+
+.map-fallback p {
+    font-size: 0.9rem;
+    max-width: 34ch;
+}
+
+.map-attribution {
+    padding: 0.55rem 0.9rem;
+    font-size: 0.78rem;
+    line-height: 1.4;
+    color: var(--color-muted);
+    background: var(--color-surface);
+    border-top: 1px solid var(--color-border);
+    text-align: center;
+}
+
+.map-marker {
+    width: 26px;
+    height: 26px;
+    border-radius: 50%;
+    border: 3px solid #ffffff;
+    box-shadow: 0 3px 10px rgba(0, 0, 0, 0.28);
+    display: flex;
+    align-items: center;
+    justify-content: center;
+}
+
+.map-marker--from {
+    background: var(--color-success);
+}
+
+.map-marker--to {
+    background: var(--color-danger);
+}
+
+.map-marker__dot {
+    width: 7px;
+    height: 7px;
+    border-radius: 50%;
+    background: #ffffff;
 }
 
 .planner-form .btn-primary {
@@ -1088,6 +1333,19 @@ a.essential-card:hover {
 
     .transport-modes {
         grid-template-columns: repeat(2, 1fr);
+    }
+
+    .planner-map-stage {
+        height: 300px;
+    }
+
+    .swap-btn {
+        min-height: 44px;
+        padding: 0.45rem 0.9rem;
+    }
+
+    .map-attribution {
+        font-size: 0.75rem;
     }
 
     .app-footer {

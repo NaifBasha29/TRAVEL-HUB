@@ -261,19 +261,56 @@
         <section id="plannerPage" class="page" aria-labelledby="plannerHeading" hidden>
             <div class="page-header">
                 <h1 id="plannerHeading">Route Planner</h1>
-                <p>Plan journeys across Chennai (live maps and search arrive in Phase 1)</p>
+                <p>Search places in Chennai and pin them on the map (turn-by-turn routing arrives in Phase 1b)</p>
             </div>
 
             <div class="planner-container">
                 <form class="planner-form" id="plannerForm" novalidate>
                     <div class="form-group">
                         <label for="fromLocation">From</label>
-                        <input type="text" id="fromLocation" name="from" placeholder="Starting area or station in Chennai" autocomplete="off">
+                        <div class="autocomplete">
+                            <input
+                                type="text"
+                                id="fromLocation"
+                                name="from"
+                                placeholder="Starting area or station in Chennai"
+                                autocomplete="off"
+                                role="combobox"
+                                aria-autocomplete="list"
+                                aria-expanded="false"
+                                aria-controls="fromResults"
+                            >
+                            <button type="button" id="fromClear" class="autocomplete-clear" aria-label="Clear starting point" hidden>&times;</button>
+                            <ul id="fromResults" class="autocomplete-list" role="listbox" aria-label="Starting point suggestions" hidden></ul>
+                        </div>
                     </div>
+
+                    <div class="swap-row">
+                        <button type="button" id="swapLocationsBtn" class="swap-btn" aria-label="Swap starting point and destination">
+                            <i class="fas fa-arrow-right-arrow-left" aria-hidden="true"></i>
+                            <span>Swap</span>
+                        </button>
+                    </div>
+
                     <div class="form-group">
                         <label for="toLocation">To</label>
-                        <input type="text" id="toLocation" name="to" placeholder="Destination area or station in Chennai" autocomplete="off">
+                        <div class="autocomplete">
+                            <input
+                                type="text"
+                                id="toLocation"
+                                name="to"
+                                placeholder="Destination area or station in Chennai"
+                                autocomplete="off"
+                                role="combobox"
+                                aria-autocomplete="list"
+                                aria-expanded="false"
+                                aria-controls="toResults"
+                            >
+                            <button type="button" id="toClear" class="autocomplete-clear" aria-label="Clear destination" hidden>&times;</button>
+                            <ul id="toResults" class="autocomplete-list" role="listbox" aria-label="Destination suggestions" hidden></ul>
+                        </div>
                     </div>
+
                     <div class="form-group">
                         <label for="travelTime">Travel Time</label>
                         <select id="travelTime" name="travelTime">
@@ -302,11 +339,29 @@
                     <button type="submit" class="btn-primary">Plan My Route</button>
                 </form>
 
-                <div class="route-results" id="routeResults" aria-live="polite">
-                    <div class="empty-state empty-state--card">
-                        <i class="fas fa-map-location-dot" aria-hidden="true"></i>
-                        <h3>No route calculated yet</h3>
-                        <p>Live maps (OpenFreeMap), place search (Photon), and walking/driving directions (OpenRouteService via helper API) arrive in Phase 1. Multi-modal Chennai GTFS routing follows in Phase 5.</p>
+                <div class="planner-output">
+                    <div class="planner-map-card">
+                        <div class="planner-map-stage">
+                            <div id="plannerMap" class="planner-map" role="region" aria-label="Interactive Chennai map"></div>
+                            <div id="mapLoading" class="map-overlay">
+                                <i class="fas fa-spinner fa-spin" aria-hidden="true"></i>
+                                <span>Loading Chennai map…</span>
+                            </div>
+                            <div id="mapFallback" class="map-fallback" role="status" hidden>
+                                <i class="fas fa-map" aria-hidden="true"></i>
+                                <h3>Map not supported on this device</h3>
+                                <p>Place search and the route form still work without the map.</p>
+                            </div>
+                        </div>
+                        <p class="map-attribution">Map © OpenStreetMap contributors · Tiles by OpenFreeMap · Search by Photon</p>
+                    </div>
+
+                    <div class="route-results" id="routeResults" aria-live="polite">
+                        <div class="empty-state empty-state--card">
+                            <i class="fas fa-map-location-dot" aria-hidden="true"></i>
+                            <h3>No route calculated yet</h3>
+                            <p>Select a starting point and destination to pin them on the Chennai map. Walking/driving routing arrives in Phase 1b (VPS + OpenRouteService), and Chennai GTFS transit routing follows in Phase 5.</p>
+                        </div>
                     </div>
                 </div>
             </div>
@@ -375,7 +430,7 @@
     <footer class="app-footer">
         <div class="app-footer-inner">
             <p><strong>TransportHub</strong> — Free, non-commercial, open-source Chennai transit companion (MIT Licence).</p>
-            <p>Planned attributions: © OpenStreetMap contributors · OpenFreeMap · Open-Meteo · Verified Chennai GTFS data (Phase 5). Privacy Policy arrives in Phase 7.</p>
+            <p>Attributions: © OpenStreetMap contributors · OpenFreeMap · Photon. Planned: Open-Meteo (Phase 2) · Verified Chennai GTFS data (Phase 5). Privacy Policy arrives in Phase 7.</p>
         </div>
     </footer>
 

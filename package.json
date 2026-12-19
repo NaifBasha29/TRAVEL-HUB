@@ -10,5 +10,8 @@
   },
   "devDependencies": {
     "vite": "^8.4.4"
+  },
+  "dependencies": {
+    "maplibre-gl": "^6.23.0"
   }
 }

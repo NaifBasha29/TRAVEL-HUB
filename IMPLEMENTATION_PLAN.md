@@ -13,7 +13,7 @@ TransportHub is a vanilla HTML / CSS / JavaScript web app built with Vite ES mod
 | Part | Current state (after Phase 0b) |
 |---|---|
 | Login | Honest Phase 3 notice modal (no fake login); Guest Mode active |
-| Route Planner | Validates inputs and saves preferred mode locally; real routes arrive in Phase 1 |
+| Route Planner | Real Chennai map (OpenFreeMap + MapLibre GL JS) & Photon autocomplete with India filtering and From/To markers; turn-by-turn routing arrives in Phase 1b |
 | Bus, metro & suburban rail | Honest empty states for MTC / CMRL / SRR (Phase 5 GTFS) |
 | Weather | `--°C` / "Not connected yet" (Phase 2 Open-Meteo) |
 | Nearby Stops | Honest Phase 2 notice (no fake "Found 8 stops") |
@@ -78,7 +78,7 @@ TransportHub is a vanilla HTML / CSS / JavaScript web app built with Vite ES mod
 
 **VPS tasks** (alongside Phases 1–5):
 - [ ] Confirm machine type, region, disk type, and ₹1 budget alert
-- [ ] Install Node.js LTS, Nginx, Certbot; firewall open only on ports 22, 80, 443
+- [ ] Install Node.js LTS, Nginx, Certbot; firewall open only on ports 22, 80, 443 (ensure Nginx serves `.mjs` as `application/javascript` for the MapLibre worker)
 - [ ] Small Node.js helper API: `/api/route`, `/api/search`, `/api/weather`, `/api/live-buses` with caching
 - [ ] Store private keys strictly in a server-side `.env` (never committed)
 - [ ] Daily cron job to ping Supabase
@@ -118,9 +118,9 @@ TransportHub is a vanilla HTML / CSS / JavaScript web app built with Vite ES mod
 - [x] Move `'Route preview unavailable yet'` into `src/i18n/strings.js` and rename `data-action="live-updates"` to `"view-transport"`
 
 ### Phase 1a – Frontend map & place search (no server needed)
-- [ ] Add MapLibre GL JS with the OpenFreeMap `liberty` style centered on Chennai on the Route Planner page
-- [ ] Photon autocomplete for From / To (`400 ms` debounce, Chennai location bias, min 3 characters, in-memory cache, `"© OpenStreetMap contributors"`)
-- [ ] Render selected From / To places as markers on the map (no routing yet)
+- [x] Add MapLibre GL JS (lazy-loaded) with the OpenFreeMap `liberty` style centered on Chennai (`cooperativeGestures: true` on all devices, WebGL/style-load fallback)
+- [x] Photon autocomplete for From / To (`400 ms` debounce, Chennai location bias, min 3 characters, `requestLimit: 10`, `lang=en`, India `countrycode: 'IN'` filter before caching, top `6` shown, `"© OpenStreetMap contributors"` always visible)
+- [x] Render selected From / To places as markers on the map with Swap/Clear controls (no routing yet)
 
 ### Phase 1b – Helper API & walking/driving routing (needs VPS + ORS key)
 - [ ] Node.js helper API on the Google Cloud VPS (`/api/search`, `/api/route`) hiding `ORS_API_KEY` with caching
@@ -158,7 +158,7 @@ TransportHub is a vanilla HTML / CSS / JavaScript web app built with Vite ES mod
 ### Phase 7 – Testing & launch (1 week)
 - [ ] Test on real Android phones and an iPhone on slow mobile data
 - [ ] Audit Supabase RLS and verify zero secret keys exist in frontend bundles
-- [ ] Add Privacy Policy page and full data attributions
+- [ ] Add Privacy Policy page and full data attributions — **must disclose that search text is sent to Photon (komoot) and map tiles load from OpenFreeMap**
 - [ ] Deploy on Google Cloud VPS (Nginx + Let's Encrypt HTTPS + helper API), with Netlify ready as backup
 - [ ] 10–20 commuter pilot in Chennai; fix reported issues
 

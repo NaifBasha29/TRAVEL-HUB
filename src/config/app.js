@@ -15,6 +15,24 @@ export const APP_CONFIG = {
     symbol: '₹',
     locale: 'en-IN',
   },
+  map: {
+    styleUrl: 'https://tiles.openfreemap.org/styles/liberty',
+    attribution: '© OpenStreetMap contributors',
+    cooperativeGestures: true,
+    singleMarkerZoom: 14,
+    fitBoundsPadding: 64,
+  },
+  geocoder: {
+    // Phase 1b will switch this to `${apiBaseUrl}/search` via the VPS proxy
+    baseUrl: 'https://photon.komoot.io/api/',
+    debounceMs: 400,
+    minQueryLength: 3,
+    requestLimit: 10,
+    displayLimit: 6,
+    lang: 'en',
+    countryCode: 'IN',
+    maxCacheEntries: 50,
+  },
   emergencyNumbers: [
     { number: '112', labelKey: 'emergency.all', priority: true },
     { number: '100', labelKey: 'emergency.police' },
@@ -24,7 +42,8 @@ export const APP_CONFIG = {
     { number: '1098', labelKey: 'emergency.childline' },
   ],
   features: {
-    liveRouting: false,   // Phase 1
+    mapAndSearch: true,   // Phase 1a
+    liveRouting: false,   // Phase 1b (needs VPS + ORS key)
     nearbyStops: false,   // Phase 2
     liveWeather: false,   // Phase 2
     auth: false,          // Phase 3

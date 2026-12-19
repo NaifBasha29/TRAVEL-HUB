@@ -1,6 +1,8 @@
 const VALID_PAGES = new Set(['home', 'transport', 'safety', 'planner', 'profile']);
 const DEFAULT_PAGE = 'home';
 
+let pageChangeListener = null;
+
 function getPageFromHash() {
   const hash = window.location.hash.replace(/^#/, '').trim().toLowerCase();
   return VALID_PAGES.has(hash) ? hash : null;
@@ -32,9 +34,16 @@ export function showPage(pageName, { updateHash = true, scrollToTop = true } = {
   if (scrollToTop) {
     window.scrollTo({ top: 0, behavior: 'auto' });
   }
+
+  // Called strictly after `hidden` is removed so lazy maps measure a real box.
+  if (typeof pageChangeListener === 'function') {
+    pageChangeListener(targetName);
+  }
 }
 
-export function initNavigation() {
+export function initNavigation({ onPageChange = null } = {}) {
+  pageChangeListener = onPageChange;
+
   document.addEventListener('click', (event) => {
     const trigger = event.target.closest('[data-page]');
     if (!trigger) {

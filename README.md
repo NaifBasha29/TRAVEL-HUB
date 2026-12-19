@@ -2,7 +2,7 @@
 
 A free, non-commercial, open-source public transit companion for daily commuters in **Chennai, India** — built and operated at ₹0 cost.
 
-> **Status:** Early development (Phase 0b complete). Honest empty states and Guest Mode are in place; live maps, weather, accounts, safety reporting, and Chennai GTFS schedules arrive in Phases 1–5.
+> **Status:** Early development (Phase 1a complete). The Route Planner includes an interactive Chennai map (MapLibre GL JS + OpenFreeMap) and Photon place search with From/To markers; routing, weather, accounts, safety reporting, and Chennai GTFS schedules arrive in Phases 1b–5.
 
 ## Architecture
 
