@@ -28,7 +28,7 @@ export default defineConfig(({ command, mode }) => {
           scope: '/',
           display: 'standalone',
           background_color: '#f8fafc',
-          theme_color: '#3b82f6',
+          theme_color: '#2563eb',
           icons: [
             {
               src: '/icons/icon-192.png',

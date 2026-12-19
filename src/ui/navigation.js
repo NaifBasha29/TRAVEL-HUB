@@ -1,4 +1,4 @@
-const VALID_PAGES = new Set(['home', 'transport', 'safety', 'planner', 'profile']);
+const VALID_PAGES = new Set(['home', 'transport', 'safety', 'planner', 'profile', 'privacy']);
 const DEFAULT_PAGE = 'home';
 
 let pageChangeListener = null;

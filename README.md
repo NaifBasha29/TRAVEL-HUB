@@ -2,7 +2,7 @@
 
 A free, non-commercial, open-source public transit companion for daily commuters in **Chennai, India** — built and operated at ₹0 cost.
 
-> **Status:** Early development (Phases 0, 1a, 2, 4a, and 6 complete). Installable PWA with self-hosted Inter fonts (`latin` + `latin-ext` for `₹`) and Font Awesome Free icons, offline-ready Home/Safety/SOS/contacts, interactive Chennai map (MapLibre GL JS + OpenFreeMap), Photon search, opt-in Geolocation, live Open-Meteo weather with rain warning, SOS confirmation sheet (`tel:112`), localStorage trusted contacts (`+91`), and WhatsApp/SMS/Web Share trip & snapshot-location sharing.
+> **Status:** Early development (Phases 0, 1a, 2, 4a, 6, and 7a complete). Installable offline-ready PWA with Privacy Policy (`#privacy`), WCAG AA contrast, self-hosted Inter (`latin` `400–700`, `₹` uses system fallback) and Font Awesome Free solid icons (inline SVG WhatsApp), interactive Chennai map (MapLibre GL JS + OpenFreeMap), Photon search, opt-in Geolocation, live Open-Meteo weather with rain warning, SOS confirmation sheet (`tel:112`), localStorage trusted contacts (`+91`), and WhatsApp/SMS/Web Share trip & snapshot-location sharing.
 
 ## Architecture
 
@@ -58,8 +58,8 @@ Planned data sources and libraries:
 - Walking/driving routing: OpenRouteService
 - Weather: Open-Meteo (`open-meteo.com`, non-commercial use)
 - Chennai transit data: CUMTA / ChennaiGTFS (subject to licence verification in Phase 5)
-- Icons: Font Awesome Free (`@fortawesome/fontawesome-free`, self-hosted)
-- Fonts: Inter (`@fontsource/inter`, self-hosted)
+- Icons: Font Awesome Free solid (`@fortawesome/fontawesome-free`, self-hosted) + inline SVG WhatsApp mark
+- Fonts: Inter `latin` `400–700` (`@fontsource/inter`, self-hosted; `₹` falls back to system font)
 - App icons: generated reproducibly via `node scripts/generate-icons.mjs` (zero-dependency Node built-ins)
 
 ## Licence

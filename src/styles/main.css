@@ -1,19 +1,19 @@
 /* CSS Custom Properties */
 :root {
-    --color-primary: #3b82f6;
-    --color-primary-dark: #2563eb;
+    --color-primary: #2563eb;
+    --color-primary-dark: #1d4ed8;
     --color-primary-soft: #eff6ff;
     --color-text: #1f2937;
     --color-muted: #6b7280;
     --color-surface: #ffffff;
     --color-bg: #f8fafc;
     --color-border: #e5e7eb;
-    --color-danger: #ef4444;
+    --color-danger: #dc2626;
     --color-danger-soft: #fee2e2;
     --color-success: #10b981;
     --color-warning: #f59e0b;
     --color-warning-soft: #fef3c7;
-    --color-info: #3b82f6;
+    --color-info: #2563eb;
     --navbar-height: 72px;
     --mobile-nav-height: 64px;
 }
@@ -322,7 +322,7 @@ a.essential-card:hover {
 }
 
 .sos-btn-home:hover {
-    background: #dc2626;
+    background: #b91c1c;
     transform: translateY(-1px);
 }
 
@@ -727,6 +727,91 @@ a.essential-card:hover {
     text-decoration: underline;
 }
 
+.wa-icon {
+    width: 1em;
+    height: 1em;
+    display: inline-block;
+    flex-shrink: 0;
+}
+
+.profile-privacy-link-row {
+    margin-top: 1rem;
+    margin-bottom: 0;
+    font-size: 0.9rem;
+}
+
+/* Privacy Policy Page */
+.privacy-container {
+    max-width: 780px;
+    margin: 0 auto;
+    display: flex;
+    flex-direction: column;
+    gap: 1.25rem;
+}
+
+.privacy-card {
+    background: var(--color-surface);
+    padding: 1.5rem 1.75rem;
+    border-radius: 1rem;
+    box-shadow: 0 4px 6px rgba(0, 0, 0, 0.05);
+}
+
+.privacy-card h2 {
+    font-size: 1.2rem;
+    font-weight: 600;
+    color: var(--color-text);
+    margin-bottom: 0.6rem;
+}
+
+.privacy-card p {
+    font-size: 0.95rem;
+    color: var(--color-text);
+    line-height: 1.6;
+    margin-bottom: 0.65rem;
+}
+
+.privacy-card p:last-child {
+    margin-bottom: 0;
+}
+
+.privacy-list {
+    padding-left: 1.25rem;
+    display: flex;
+    flex-direction: column;
+    gap: 0.5rem;
+    font-size: 0.95rem;
+    color: var(--color-text);
+    line-height: 1.55;
+    margin-bottom: 0.65rem;
+}
+
+.privacy-list:last-child {
+    margin-bottom: 0;
+}
+
+.privacy-list code {
+    font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+    font-size: 0.85em;
+    background: var(--color-bg);
+    border: 1px solid var(--color-border);
+    padding: 0.1rem 0.35rem;
+    border-radius: 0.3rem;
+}
+
+.privacy-card--disclaimer {
+    border-left: 4px solid var(--color-danger);
+    background: #fef2f2;
+}
+
+.placeholder-email {
+    color: #991b1b;
+}
+
+.privacy-updated {
+    font-size: 0.875rem;
+    color: var(--color-muted);
+}
+
 /* Quick Actions */
 .quick-actions {
     margin-bottom: 2rem;
@@ -976,7 +1061,7 @@ a.essential-card:hover {
 }
 
 .sos-btn-hero:hover {
-    background: #dc2626;
+    background: #b91c1c;
     transform: translateY(-1px);
 }
 
@@ -1958,7 +2043,7 @@ a.essential-card:hover {
 }
 
 .btn-sos-call:hover {
-    background: #dc2626;
+    background: #b91c1c;
 }
 
 .btn-sos-call[hidden] {

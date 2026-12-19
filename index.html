@@ -4,7 +4,7 @@
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
     <meta name="description" content="Free, open-source public transit companion for daily commuters in Chennai, India.">
-    <meta name="theme-color" content="#3b82f6">
+    <meta name="theme-color" content="#2563eb">
     <meta name="mobile-web-app-capable" content="yes">
     <meta name="apple-mobile-web-app-capable" content="yes">
     <link rel="icon" type="image/svg+xml" href="/favicon.svg">
@@ -81,7 +81,7 @@
                 <p class="share-preview" id="sosMessagePreview"></p>
                 <div id="sosShareActions" class="share-actions">
                     <a id="sosWhatsAppLink" class="share-btn share-btn--whatsapp" href="https://wa.me/" target="_blank" rel="noopener noreferrer">
-                        <i class="fab fa-whatsapp" aria-hidden="true"></i>
+                        <svg class="wa-icon" viewBox="0 0 448 512" width="1em" height="1em" fill="currentColor" aria-hidden="true" focusable="false"><path d="M380.9 97.1C339 55.1 283.2 32 223.9 32c-122.4 0-222 99.6-222 222 0 39.1 10.2 77.3 29.6 111L0 480l117.7-30.9c32.4 17.7 68.9 27 106.1 27h.1c122.3 0 224.1-99.6 224.1-222 0-59.3-25.2-115-67.1-157zm-157 341.6c-33.2 0-65.7-8.9-94-25.7l-6.7-4-69.8 18.3L72 359.2l-4.4-7c-18.5-29.4-28.2-63.3-28.2-98.2 0-101.7 82.8-184.5 184.6-184.5 49.3 0 95.6 19.2 130.4 54.1 34.8 34.9 56.2 81.2 56.1 130.5 0 101.8-84.9 184.6-186.6 184.6zm101.2-138.2c-5.5-2.8-32.8-16.2-37.9-18-5.1-1.9-8.8-2.8-12.5 2.8-3.7 5.6-14.3 18-17.6 21.8-3.2 3.7-6.5 4.2-12 1.4-32.6-16.3-54-29.1-75.5-66-5.7-9.8 5.7-9.1 16.3-30.3 1.8-3.7.9-6.9-.5-9.7-1.4-2.8-12.5-30.1-17.1-41.2-4.5-10.8-9.1-9.3-12.5-9.5-3.2-.2-6.9-.2-10.6-.2-3.7 0-9.7 1.4-14.8 6.9-5.1 5.6-19.4 19-19.4 46.3 0 27.3 19.9 53.7 22.6 57.4 2.8 3.7 39.1 59.7 94.8 83.8 35.2 15.2 49 16.5 66.6 13.9 10.7-1.6 32.8-13.4 37.4-26.4 4.6-13 4.6-24.1 3.2-26.4-1.3-2.5-5-3.9-10.5-6.6z"/></svg>
                         <span>WhatsApp</span>
                     </a>
                     <a id="sosSmsLink" class="share-btn share-btn--sms" href="sms:">
@@ -126,7 +126,8 @@
                 </div>
             </div>
 
-            <section class="essentials-grid" aria-label="Chennai essentials">
+            <section class="essentials-grid" aria-labelledby="essentialsHeading">
+                <h2 id="essentialsHeading" class="sr-only">Chennai essentials</h2>
                 <div class="essential-card essential-card--emergency">
                     <div class="essential-icon" aria-hidden="true">
                         <i class="fas fa-phone-alt"></i>
@@ -241,6 +242,7 @@
                 <p>Schedules, lines, weather, and service alerts</p>
             </div>
 
+            <h2 class="sr-only">Transit lines, weather and alerts</h2>
             <div class="transport-grid">
                 <article class="transport-card">
                     <div class="transport-header">
@@ -331,6 +333,7 @@
                 </span>
             </button>
 
+            <h2 class="sr-only">Emergency contacts, sharing and safety tips</h2>
             <div class="safety-grid">
                 <article class="safety-card emergency">
                     <div class="card-header">
@@ -359,7 +362,7 @@
                         <p class="share-preview" id="safetyMessagePreview"></p>
                         <div id="safetyShareActions" class="share-actions">
                             <a id="safetyWhatsAppLink" class="share-btn share-btn--whatsapp" href="https://wa.me/" target="_blank" rel="noopener noreferrer">
-                                <i class="fab fa-whatsapp" aria-hidden="true"></i>
+                                <svg class="wa-icon" viewBox="0 0 448 512" width="1em" height="1em" fill="currentColor" aria-hidden="true" focusable="false"><path d="M380.9 97.1C339 55.1 283.2 32 223.9 32c-122.4 0-222 99.6-222 222 0 39.1 10.2 77.3 29.6 111L0 480l117.7-30.9c32.4 17.7 68.9 27 106.1 27h.1c122.3 0 224.1-99.6 224.1-222 0-59.3-25.2-115-67.1-157zm-157 341.6c-33.2 0-65.7-8.9-94-25.7l-6.7-4-69.8 18.3L72 359.2l-4.4-7c-18.5-29.4-28.2-63.3-28.2-98.2 0-101.7 82.8-184.5 184.6-184.5 49.3 0 95.6 19.2 130.4 54.1 34.8 34.9 56.2 81.2 56.1 130.5 0 101.8-84.9 184.6-186.6 184.6zm101.2-138.2c-5.5-2.8-32.8-16.2-37.9-18-5.1-1.9-8.8-2.8-12.5 2.8-3.7 5.6-14.3 18-17.6 21.8-3.2 3.7-6.5 4.2-12 1.4-32.6-16.3-54-29.1-75.5-66-5.7-9.8 5.7-9.1 16.3-30.3 1.8-3.7.9-6.9-.5-9.7-1.4-2.8-12.5-30.1-17.1-41.2-4.5-10.8-9.1-9.3-12.5-9.5-3.2-.2-6.9-.2-10.6-.2-3.7 0-9.7 1.4-14.8 6.9-5.1 5.6-19.4 19-19.4 46.3 0 27.3 19.9 53.7 22.6 57.4 2.8 3.7 39.1 59.7 94.8 83.8 35.2 15.2 49 16.5 66.6 13.9 10.7-1.6 32.8-13.4 37.4-26.4 4.6-13 4.6-24.1 3.2-26.4-1.3-2.5-5-3.9-10.5-6.6z"/></svg>
                                 <span>WhatsApp</span>
                             </a>
                             <a id="safetySmsLink" class="share-btn share-btn--sms" href="sms:">
@@ -447,6 +450,7 @@
                 <p>Search places in Chennai and pin them on the map (turn-by-turn routing arrives in Phase 1b)</p>
             </div>
 
+            <h2 class="sr-only">Plan your Chennai journey</h2>
             <div class="planner-container">
                 <form class="planner-form" id="plannerForm" novalidate>
                     <div class="form-group">
@@ -576,6 +580,7 @@
                 <p>Guest mode and device preferences</p>
             </div>
 
+            <h2 class="sr-only">Account and preferences</h2>
             <div class="profile-container">
                 <div class="profile-card">
                     <div class="profile-avatar" aria-hidden="true">
@@ -585,6 +590,9 @@
                         <h3>Guest Mode</h3>
                         <p>You are browsing without an account. Sign-in with Email and Google (via Supabase) arrives in Phase 3 to sync saved places, trusted contacts, and safety reports.</p>
                         <button type="button" class="btn-primary" data-action="open-auth">About Accounts</button>
+                        <p class="profile-privacy-link-row">
+                            <a href="#privacy" class="footer-link" data-page="privacy">Privacy Policy &amp; Disclaimer</a>
+                        </p>
                     </div>
                 </div>
 
@@ -626,6 +634,69 @@
                 </div>
             </div>
         </section>
+        <!-- Privacy Policy Page -->
+        <section id="privacyPage" class="page" aria-labelledby="privacyHeading" hidden>
+            <div class="page-header">
+                <h1 id="privacyHeading">Privacy Policy</h1>
+                <p>Plain-English summary of what stays on your device and what is sent elsewhere</p>
+            </div>
+
+            <div class="privacy-container">
+                <article class="privacy-card">
+                    <h2>No cookies, accounts, ads, or analytics</h2>
+                    <p>No cookies. TransportHub uses your browser&#39;s local storage on this device for preferences, trusted contacts and a short weather cache.</p>
+                    <p>TransportHub currently has no user accounts, no tracking pixels, no advertising networks, and no third-party analytics. If optional accounts are added in a future phase, this policy will be updated before launch.</p>
+                </article>
+
+                <article class="privacy-card">
+                    <h2>What is stored on your device only</h2>
+                    <ul class="privacy-list">
+                        <li><strong>Preferences</strong> (<code>transporthub.prefs.v1</code>): preferred transport mode and your location opt-in setting.</li>
+                        <li><strong>Trusted contacts</strong> (<code>transporthub.contacts.v1</code>): up to 3 names and Indian mobile numbers. Only add people who have agreed to be contacted. Their names and numbers stay on this phone.</li>
+                        <li><strong>Weather cache</strong> (<code>transporthub.weather.v1</code>): up to 5 recent weather readings keyed by ~1 km rounded coordinates (15-minute cache, stale fallback capped at 3 hours).</li>
+                        <li><strong>Offline app shell</strong> (Service Worker): HTML, CSS, JavaScript, icons, and self-hosted fonts so Home, Safety, SOS, and emergency numbers work offline. Photon, Open-Meteo, and map tiles are not cached by the Service Worker.</li>
+                    </ul>
+                </article>
+
+                <article class="privacy-card">
+                    <h2>What is sent to third parties</h2>
+                    <p>Photon (komoot), OpenFreeMap, Open-Meteo, and the host (Netlify or VPS) receive your IP address and basic browser information (such as user-agent), like any website request.</p>
+                    <ul class="privacy-list">
+                        <li><strong>Photon (komoot)</strong> — receives the search text you type in Route Planner (3+ characters) and Chennai bias coordinates (<code>13.0827, 80.2707</code>) to return autocomplete suggestions.</li>
+                        <li><strong>OpenFreeMap</strong> — receives map style and tile requests when you open the Route Planner page.</li>
+                        <li><strong>Open-Meteo</strong> — receives coordinates rounded to 2 decimal places (~1.1 km), or Chennai centre if location is off, to return current weather and 3-hour rain probability.</li>
+                        <li><strong>Host (Netlify / VPS)</strong> — receives standard web request logs (IP address, requested path, timestamp, browser info) needed to serve the app and protect against abuse.</li>
+                    </ul>
+                    <p>Fonts and icons are self-hosted with the app — TransportHub makes no requests to Google Fonts or cdnjs.</p>
+                </article>
+
+                <article class="privacy-card">
+                    <h2>Location &amp; sharing apps</h2>
+                    <p>TransportHub never requests GPS automatically on page load. Exact location coordinates are used only inside your browser when you tap &ldquo;Use my location&rdquo; or explicitly tap &ldquo;Attach my location&rdquo; in SOS / Share my trip.</p>
+                    <p>Messages you send through WhatsApp, SMS or your phone&#39;s share sheet are handled by those apps under their own policies. TransportHub does not send messages automatically and never uploads your trusted contacts or exact coordinates.</p>
+                </article>
+
+                <article class="privacy-card">
+                    <h2>How to delete your data</h2>
+                    <ul class="privacy-list">
+                        <li>Remove any saved trusted contact on the <strong>Safety</strong> page.</li>
+                        <li>Turn off &ldquo;Allow location for weather &amp; planner&rdquo; on the <strong>Profile</strong> page to clear active location from memory.</li>
+                        <li>Clear site data / local storage in your browser settings to erase all saved preferences, contacts, cached weather, and offline files.</li>
+                    </ul>
+                </article>
+
+                <article class="privacy-card privacy-card--disclaimer">
+                    <h2>Disclaimer</h2>
+                    <p>Transit, map, and weather information may be incomplete, inaccurate, or delayed. Do not rely on TransportHub alone when travelling. In an emergency, always call <strong>112</strong> directly. TransportHub does not contact anyone automatically.</p>
+                </article>
+
+                <article class="privacy-card">
+                    <h2>Contact &amp; updates</h2>
+                    <p>Questions or privacy requests: <strong class="placeholder-email">YOUR_EMAIL_HERE@example.com</strong> <em>(placeholder — replace with a dedicated project email before public launch)</em>.</p>
+                    <p class="privacy-updated">Last updated: 20 December 2026</p>
+                </article>
+            </div>
+        </section>
     </main>
 
     <!-- Service Worker Update Prompt -->
@@ -641,7 +712,7 @@
     <footer class="app-footer">
         <div class="app-footer-inner">
             <p><strong>TransportHub</strong> — Free, non-commercial, open-source Chennai transit companion (MIT Licence).</p>
-            <p>Attributions: © OpenStreetMap contributors · OpenFreeMap · Photon · <a class="footer-link" href="https://open-meteo.com/" target="_blank" rel="noopener noreferrer">Open-Meteo</a>. Planned: Verified Chennai GTFS data (Phase 5). Privacy Policy arrives in Phase 7.</p>
+            <p>Attributions: © OpenStreetMap contributors · OpenFreeMap · Photon · <a class="footer-link" href="https://open-meteo.com/" target="_blank" rel="noopener noreferrer">Open-Meteo</a> · Planned: Verified Chennai GTFS (Phase 5) · <a class="footer-link" href="#privacy" data-page="privacy">Privacy Policy</a></p>
         </div>
     </footer>
 

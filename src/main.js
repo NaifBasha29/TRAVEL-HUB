@@ -2,13 +2,8 @@ import '@fontsource/inter/latin-400.css';
 import '@fontsource/inter/latin-500.css';
 import '@fontsource/inter/latin-600.css';
 import '@fontsource/inter/latin-700.css';
-import '@fontsource/inter/latin-ext-400.css';
-import '@fontsource/inter/latin-ext-500.css';
-import '@fontsource/inter/latin-ext-600.css';
-import '@fontsource/inter/latin-ext-700.css';
 import '@fortawesome/fontawesome-free/css/fontawesome.min.css';
 import '@fortawesome/fontawesome-free/css/solid.min.css';
-import '@fortawesome/fontawesome-free/css/brands.min.css';
 import './styles/main.css';
 import { APP_CONFIG } from './config/app.js';
 import { t } from './i18n/strings.js';
@@ -30,6 +25,7 @@ import { initNavigation, showPage } from './ui/navigation.js';
 import { createDialogController, initAuthModal } from './ui/modal.js';
 import { showNotification } from './ui/notifications.js';
 import { initPwaUpdates } from './ui/pwaUpdate.js';
+import { createWhatsAppIconSvg } from './ui/icons.js';
 
 const MODE_LABEL_KEYS = {
   all: 'notify.modeAll',
@@ -322,9 +318,7 @@ function createContactQuickActions(contact, message, offline) {
   waLink.target = '_blank';
   waLink.rel = 'noopener noreferrer';
   waLink.setAttribute('aria-label', t('share.sendWhatsAppTo', { name: contact.name }));
-  const waIcon = document.createElement('i');
-  waIcon.className = 'fab fa-whatsapp';
-  waIcon.setAttribute('aria-hidden', 'true');
+  const waIcon = createWhatsAppIconSvg();
   const waText = document.createElement('span');
   waText.textContent = t('share.whatsapp');
   waLink.append(waIcon, waText);

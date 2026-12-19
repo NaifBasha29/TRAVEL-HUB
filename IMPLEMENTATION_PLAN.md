@@ -165,10 +165,15 @@ TransportHub is a vanilla HTML / CSS / JavaScript web app built with Vite ES mod
 - [x] `navigator.storage?.persist?.()` requested after first saved trusted contact + iOS non-standalone 7-day warning note
 - [x] Inline `#sosModal` location status (`"Location attached ✓"` / errors — no overlapping toast on mobile)
 
-### Phase 7 – Testing & launch (1 week)
+### Phase 7a – Pre-launch privacy policy, Lighthouse fixes & size trims
+- [x] Privacy Policy page (`#privacy`, linked from Footer and Profile): local storage note, IP/browser-info disclosure for Photon/OpenFreeMap/Open-Meteo/host, trusted contacts consent note, WhatsApp/SMS/share-sheet third-party policies note, Disclaimer (`112`), delete-data steps, and dedicated email placeholder
+- [x] Lighthouse fixes: `#2563eb` / `#1d4ed8` primary blue and `#dc2626` danger red for WCAG AA `>= 4.5:1` contrast, proper `h1 → h2 → h3` heading order on every page, and `public/robots.txt`
+- [x] Size trims: inline SVG WhatsApp icon (dropped `fa-brands` font/CSS) and dropped Inter `latin-ext` (`₹` uses system fallback)
+
+### Phase 7b – Testing & launch (1 week)
 - [ ] Test on real Android phones and an iPhone on slow mobile data
 - [ ] Audit Supabase RLS and verify zero secret keys exist in frontend bundles
-- [ ] Add Privacy Policy page and full data attributions — **must disclose that search text is sent to Photon (komoot), map tiles load from OpenFreeMap, rounded coordinates (~1 km) are sent to Open-Meteo, and exact coordinates for SOS/location sharing only enter user-initiated WhatsApp/SMS/Web Share drafts**
+- [x] Add Privacy Policy page and full data attributions — discloses IP/browser info + search text sent to Photon (komoot), map tiles from OpenFreeMap, rounded coordinates (~1 km) to Open-Meteo, and exact coordinates only in user-initiated share drafts *(replace placeholder email before public launch)*
 - [ ] Deploy on Google Cloud VPS (Nginx + Let's Encrypt HTTPS + helper API), with Netlify ready as backup
 - [ ] 10–20 commuter pilot in Chennai; fix reported issues
 
