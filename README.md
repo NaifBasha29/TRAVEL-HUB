@@ -2,11 +2,11 @@
 
 A free, non-commercial, open-source public transit companion for daily commuters in **Chennai, India** — built and operated at ₹0 cost.
 
-> **Status:** Early development (Phase 0a complete). Schedules, routes, weather, and accounts are currently demo placeholders until Phases 0b–5 replace them with honest empty states and live open data.
+> **Status:** Early development (Phase 0b complete). Honest empty states and Guest Mode are in place; live maps, weather, accounts, safety reporting, and Chennai GTFS schedules arrive in Phases 1–5.
 
-## Planned Architecture
+## Architecture
 
-- **Frontend:** Vanilla HTML / CSS / JavaScript built with Vite (refactoring into ES modules under `src/` in Phase 0b)
+- **Frontend:** Vanilla HTML / CSS / JavaScript built with Vite as ES modules under `src/` (`config`, `i18n`, `state`, `ui`, `utils`, `styles`)
 - **Hosting & Helper API:** Google Cloud VPS (Nginx + Let's Encrypt HTTPS + lightweight Node.js proxy/cache for `/api/route`, `/api/search`, `/api/weather`, `/api/live-buses`, and daily Supabase keep-alive cron). Netlify config (`netlify.toml`) is included as an optional static backup.
 - **Secrets:** Private API keys (e.g., OpenRouteService, live transit keys) stay strictly on the server — never in `VITE_*` frontend variables.
 - **Maps:** MapLibre GL JS + OpenFreeMap (`liberty` style)

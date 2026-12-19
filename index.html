@@ -2,52 +2,44 @@
 <html lang="en">
 <head>
     <meta charset="UTF-8">
-    <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>TransportHub - Your Journey Companion</title>
-    <link rel="stylesheet" href="style.css">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
+    <meta name="description" content="Free, open-source public transit companion for daily commuters in Chennai, India.">
+    <meta name="theme-color" content="#3b82f6">
+    <link rel="icon" type="image/svg+xml" href="/favicon.svg">
+    <title>TransportHub — Chennai Journey Companion</title>
     <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700&display=swap" rel="stylesheet">
     <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.0.0/css/all.min.css">
 </head>
 <body>
-    <!-- Navigation -->
-    <nav class="navbar">
+    <!-- Top Navigation -->
+    <nav class="navbar" aria-label="Primary navigation">
         <div class="nav-container">
-            <div class="nav-brand">
-                <i class="fas fa-route"></i>
+            <a href="#home" class="nav-brand" data-page="home">
+                <i class="fas fa-route" aria-hidden="true"></i>
                 <span>TransportHub</span>
-            </div>
+            </a>
             <ul class="nav-menu">
-                <li><a href="#home" class="nav-link active" data-page="home">Home</a></li>
-                <li><a href="#transport" class="nav-link" data-page="transport">Transport</a></li>
-                <li><a href="#safety" class="nav-link" data-page="safety">Safety</a></li>
-                <li><a href="#planner" class="nav-link" data-page="planner">Route Planner</a></li>
-                <li><a href="#profile" class="nav-link" data-page="profile">Profile</a></li>
+                <li><a href="#home" class="nav-link active" data-nav-link data-page="home">Home</a></li>
+                <li><a href="#transport" class="nav-link" data-nav-link data-page="transport">Transport</a></li>
+                <li><a href="#safety" class="nav-link" data-nav-link data-page="safety">Safety</a></li>
+                <li><a href="#planner" class="nav-link" data-nav-link data-page="planner">Route Planner</a></li>
+                <li><a href="#profile" class="nav-link" data-nav-link data-page="profile">Profile</a></li>
             </ul>
             <div class="nav-auth">
-                <button class="btn-auth" id="authBtn">Login</button>
+                <button type="button" class="btn-auth" id="authBtn" data-action="open-auth">Login</button>
             </div>
         </div>
     </nav>
 
-    <!-- Auth Modal -->
-    <div id="authModal" class="modal">
+    <!-- Auth Notice Modal (Phase 3 preview — no fake login) -->
+    <div id="authModal" class="modal" role="dialog" aria-modal="true" aria-labelledby="authModalTitle" aria-hidden="true">
         <div class="modal-content">
-            <span class="close">&times;</span>
-            <div class="auth-form">
-                <h2 id="authTitle">Welcome Back</h2>
-                <form id="authForm">
-                    <div class="form-group">
-                        <input type="email" id="email" placeholder="Email" required>
-                    </div>
-                    <div class="form-group">
-                        <input type="password" id="password" placeholder="Password" required>
-                    </div>
-                    <button type="submit" class="btn-primary" id="authSubmit">Sign In</button>
-                </form>
-                <p class="auth-switch">
-                    <span id="authSwitchText">Don't have an account?</span>
-                    <a href="#" id="authSwitchLink">Sign up</a>
-                </p>
+            <button type="button" class="modal-close" id="authModalClose" aria-label="Close dialog">&times;</button>
+            <div class="auth-modal-body">
+                <i class="fas fa-user-shield auth-modal-icon" aria-hidden="true"></i>
+                <h2 id="authModalTitle">Accounts Coming in Phase 3</h2>
+                <p>Real sign-in with Email and Google (via Supabase) arrives in Phase 3. Right now TransportHub runs in Guest Mode — no account is needed to browse transit info, plan routes, or call emergency numbers.</p>
+                <button type="button" class="btn-primary" id="authModalDismiss">Got it</button>
             </div>
         </div>
     </div>
@@ -55,511 +47,362 @@
     <!-- Main Content -->
     <main class="main-content">
         <!-- Home Page -->
-        <div id="homePage" class="page active">
-            <section class="hero">
+        <section id="homePage" class="page active" aria-labelledby="homeHeading">
+            <div class="hero">
                 <div class="hero-content">
-                    <h1>Your Journey Starts Here</h1>
-                    <p>Navigate your city with confidence using real-time transport updates, safety alerts, and intelligent route planning.</p>
+                    <h1 id="homeHeading">Navigate Chennai with Confidence</h1>
+                    <p>Open, free transit companion for Chennai — built for MTC buses, CMRL metro, suburban rail, and quick access to Indian emergency numbers.</p>
                     <div class="hero-actions">
-                        <button class="btn-primary" onclick="showPage('planner')">Plan Route</button>
-                        <button class="btn-secondary" onclick="showPage('transport')">View Transport</button>
+                        <button type="button" class="btn-primary" data-page="planner">Plan Route</button>
+                        <button type="button" class="btn-secondary" data-page="transport">View Transport</button>
                     </div>
                 </div>
-                <div class="hero-image">
+                <div class="hero-image" aria-hidden="true">
                     <i class="fas fa-map-marked-alt"></i>
                 </div>
+            </div>
+
+            <section class="essentials-grid" aria-label="Chennai essentials">
+                <a class="essential-card essential-card--emergency" href="tel:112">
+                    <div class="essential-icon" aria-hidden="true">
+                        <i class="fas fa-phone-alt"></i>
+                    </div>
+                    <div class="essential-content">
+                        <h3>Emergency (India)</h3>
+                        <span class="essential-value">Call 112</span>
+                        <span class="essential-note">Police, fire &amp; ambulance</span>
+                    </div>
+                </a>
+                <div class="essential-card">
+                    <div class="essential-icon" aria-hidden="true">
+                        <i class="fas fa-train"></i>
+                    </div>
+                    <div class="essential-content">
+                        <h3>Planned Coverage</h3>
+                        <span class="essential-value">MTC · CMRL · SRR</span>
+                        <span class="essential-note">Chennai GTFS (Phase 5)</span>
+                    </div>
+                </div>
+                <div class="essential-card">
+                    <div class="essential-icon" aria-hidden="true">
+                        <i class="fas fa-indian-rupee-sign"></i>
+                    </div>
+                    <div class="essential-content">
+                        <h3>Cost</h3>
+                        <span class="essential-value">₹0</span>
+                        <span class="essential-note">Open source, no ads</span>
+                    </div>
+                </div>
+                <div class="essential-card">
+                    <div class="essential-icon" aria-hidden="true">
+                        <i class="fas fa-user-check"></i>
+                    </div>
+                    <div class="essential-content">
+                        <h3>Access</h3>
+                        <span class="essential-value">Guest Mode</span>
+                        <span class="essential-note">No login required</span>
+                    </div>
+                </div>
             </section>
 
-            <section class="stats-grid">
-                <div class="stat-card">
-                    <div class="stat-icon">
-                        <i class="fas fa-bus"></i>
-                    </div>
-                    <div class="stat-content">
-                        <h3>Active Routes</h3>
-                        <p class="stat-number">127</p>
-                        <span class="stat-change positive">+5 today</span>
-                    </div>
-                </div>
-                <div class="stat-card">
-                    <div class="stat-icon">
-                        <i class="fas fa-clock"></i>
-                    </div>
-                    <div class="stat-content">
-                        <h3>Avg. Wait Time</h3>
-                        <p class="stat-number">8 min</p>
-                        <span class="stat-change positive">-2 min</span>
-                    </div>
-                </div>
-                <div class="stat-card">
-                    <div class="stat-icon">
-                        <i class="fas fa-shield-alt"></i>
-                    </div>
-                    <div class="stat-content">
-                        <h3>Safety Score</h3>
-                        <p class="stat-number">98%</p>
-                        <span class="stat-change positive">+1%</span>
-                    </div>
-                </div>
-                <div class="stat-card">
-                    <div class="stat-icon">
-                        <i class="fas fa-users"></i>
-                    </div>
-                    <div class="stat-content">
-                        <h3>Active Users</h3>
-                        <p class="stat-number">15.2k</p>
-                        <span class="stat-change positive">+850</span>
-                    </div>
-                </div>
-            </section>
-
-            <section class="quick-actions">
-                <h2>Quick Actions</h2>
+            <section class="quick-actions" aria-labelledby="quickActionsHeading">
+                <h2 id="quickActionsHeading">Quick Actions</h2>
                 <div class="actions-grid">
-                    <div class="action-card" onclick="showPage('planner')">
-                        <i class="fas fa-route"></i>
+                    <button type="button" class="action-card" data-page="planner">
+                        <i class="fas fa-route" aria-hidden="true"></i>
                         <h3>Plan Route</h3>
-                        <p>Find the best path to your destination</p>
-                    </div>
-                    <div class="action-card" onclick="showNearbyStops()">
-                        <i class="fas fa-map-pin"></i>
+                        <p>Check the Chennai route planner</p>
+                    </button>
+                    <button type="button" class="action-card" data-action="nearby-stops">
+                        <i class="fas fa-map-pin" aria-hidden="true"></i>
                         <h3>Nearby Stops</h3>
-                        <p>Find transport stops near you</p>
-                    </div>
-                    <div class="action-card" onclick="showLiveUpdates()">
-                        <i class="fas fa-broadcast-tower"></i>
-                        <h3>Live Updates</h3>
-                        <p>Real-time transport information</p>
-                    </div>
-                    <div class="action-card" onclick="showSafetyAlerts()">
-                        <i class="fas fa-exclamation-triangle"></i>
-                        <h3>Safety Alerts</h3>
-                        <p>Current safety information</p>
-                    </div>
+                        <p>Location-based stops arrive in Phase 2</p>
+                    </button>
+                    <button type="button" class="action-card" data-action="live-updates">
+                        <i class="fas fa-broadcast-tower" aria-hidden="true"></i>
+                        <h3>Transport</h3>
+                        <p>MTC, CMRL &amp; suburban rail overview</p>
+                    </button>
+                    <button type="button" class="action-card" data-action="safety-alerts">
+                        <i class="fas fa-shield-alt" aria-hidden="true"></i>
+                        <h3>Safety &amp; SOS</h3>
+                        <p>Indian emergency contacts &amp; tips</p>
+                    </button>
                 </div>
             </section>
-        </div>
+        </section>
 
         <!-- Transport Page -->
-        <div id="transportPage" class="page">
+        <section id="transportPage" class="page" aria-labelledby="transportHeading" hidden>
             <div class="page-header">
-                <h1>Transport Information</h1>
-                <p>Real-time updates and schedules</p>
+                <h1 id="transportHeading">Chennai Transport</h1>
+                <p>Schedules, lines, weather, and service alerts</p>
             </div>
-            
+
             <div class="transport-grid">
-                <div class="transport-card">
+                <article class="transport-card">
                     <div class="transport-header">
-                        <i class="fas fa-bus"></i>
-                        <h3>Bus Routes</h3>
+                        <i class="fas fa-bus" aria-hidden="true"></i>
+                        <h3>MTC Buses</h3>
                     </div>
-                    <div class="route-list">
-                        <div class="route-item">
-                            <span class="route-number">42</span>
-                            <div class="route-info">
-                                <h4>Downtown Express</h4>
-                                <p>Next: 5 min • Status: On time</p>
-                            </div>
-                        </div>
-                        <div class="route-item">
-                            <span class="route-number">18</span>
-                            <div class="route-info">
-                                <h4>Airport Shuttle</h4>
-                                <p>Next: 12 min • Status: Delayed</p>
-                            </div>
-                        </div>
-                        <div class="route-item">
-                            <span class="route-number">7</span>
-                            <div class="route-info">
-                                <h4>University Loop</h4>
-                                <p>Next: 3 min • Status: On time</p>
-                            </div>
-                        </div>
+                    <div class="empty-state">
+                        <i class="fas fa-clock" aria-hidden="true"></i>
+                        <p>No MTC routes or timetables loaded yet. Verified Chennai GTFS data will be connected in Phase 5.</p>
                     </div>
-                </div>
+                </article>
 
-                <div class="transport-card">
+                <article class="transport-card">
                     <div class="transport-header">
-                        <i class="fas fa-train"></i>
-                        <h3>Metro Lines</h3>
+                        <i class="fas fa-train-subway" aria-hidden="true"></i>
+                        <h3>CMRL Metro</h3>
                     </div>
-                    <div class="route-list">
-                        <div class="route-item">
-                            <span class="route-number metro-red">R</span>
-                            <div class="route-info">
-                                <h4>Red Line</h4>
-                                <p>Next: 4 min • Status: On time</p>
-                            </div>
-                        </div>
-                        <div class="route-item">
-                            <span class="route-number metro-blue">B</span>
-                            <div class="route-info">
-                                <h4>Blue Line</h4>
-                                <p>Next: 8 min • Status: On time</p>
-                            </div>
-                        </div>
-                        <div class="route-item">
-                            <span class="route-number metro-green">G</span>
-                            <div class="route-info">
-                                <h4>Green Line</h4>
-                                <p>Next: 15 min • Status: Maintenance</p>
-                            </div>
-                        </div>
+                    <div class="empty-state">
+                        <i class="fas fa-clock" aria-hidden="true"></i>
+                        <p>No CMRL metro schedules loaded yet. Verified station data and fares arrive in Phase 5.</p>
                     </div>
-                </div>
+                </article>
 
-                <div class="transport-card weather-widget">
+                <article class="transport-card">
                     <div class="transport-header">
-                        <i class="fas fa-cloud-sun"></i>
+                        <i class="fas fa-train" aria-hidden="true"></i>
+                        <h3>Suburban Rail (SRR)</h3>
+                    </div>
+                    <div class="empty-state">
+                        <i class="fas fa-clock" aria-hidden="true"></i>
+                        <p>No Southern Railway suburban timetables loaded yet. Integration arrives in Phase 5.</p>
+                    </div>
+                </article>
+
+                <article class="transport-card weather-widget">
+                    <div class="transport-header">
+                        <i class="fas fa-cloud-sun" aria-hidden="true"></i>
                         <h3>Weather Conditions</h3>
                     </div>
                     <div class="weather-info">
-                        <div class="weather-main">
-                            <span class="temperature">22°C</span>
-                            <span class="condition">Partly Cloudy</span>
-                        </div>
-                        <div class="weather-details">
-                            <div class="weather-item">
-                                <i class="fas fa-wind"></i>
-                                <span>15 km/h</span>
-                            </div>
-                            <div class="weather-item">
-                                <i class="fas fa-eye"></i>
-                                <span>10 km</span>
-                            </div>
-                            <div class="weather-item">
-                                <i class="fas fa-tint"></i>
-                                <span>65%</span>
-                            </div>
-                        </div>
+                        <span class="temperature">--°C</span>
+                        <span class="condition">Not connected yet</span>
+                        <p class="weather-note">Live weather via Open-Meteo arrives in Phase 2.</p>
                     </div>
-                </div>
+                </article>
 
-                <div class="transport-card">
+                <article class="transport-card">
                     <div class="transport-header">
-                        <i class="fas fa-exclamation-circle"></i>
+                        <i class="fas fa-person-digging" aria-hidden="true"></i>
                         <h3>Service Alerts</h3>
                     </div>
-                    <div class="alert-list">
-                        <div class="alert-item warning">
-                            <i class="fas fa-person-digging"></i>
-                            <div>
-                                <h4>Construction Delay</h4>
-                                <p>Route 42 - Expect 10 min delays</p>
-                            </div>
-                        </div>
-                        <div class="alert-item info">
-                            <i class="fas fa-info-circle"></i>
-                            <div>
-                                <h4>New Service</h4>
-                                <p>Route 25 now runs until midnight</p>
-                            </div>
-                        </div>
+                    <div class="empty-state">
+                        <i class="fas fa-circle-info" aria-hidden="true"></i>
+                        <p>No active service alerts loaded.</p>
                     </div>
-                </div>
+                </article>
             </div>
-        </div>
+        </section>
 
         <!-- Safety Page -->
-        <div id="safetyPage" class="page">
+        <section id="safetyPage" class="page" aria-labelledby="safetyHeading" hidden>
             <div class="page-header">
-                <h1>Safety Information</h1>
-                <p>Stay informed about safety conditions and emergency resources</p>
+                <h1 id="safetyHeading">Safety &amp; Emergency</h1>
+                <p>Indian emergency helplines and personal safety resources</p>
+            </div>
+
+            <div class="disclaimer-banner" role="note">
+                <i class="fas fa-triangle-exclamation" aria-hidden="true"></i>
+                <span>TransportHub does not replace calling <strong>112</strong> directly in an emergency.</span>
             </div>
 
             <div class="safety-grid">
-                <div class="safety-card emergency">
+                <article class="safety-card emergency">
                     <div class="card-header">
-                        <i class="fas fa-phone-alt"></i>
-                        <h3>Emergency Contacts</h3>
+                        <i class="fas fa-phone-alt" aria-hidden="true"></i>
+                        <h3>Emergency Contacts (India)</h3>
                     </div>
-                    <div class="emergency-list">
-                        <a class="emergency-item" href="tel:112">
-                            <span class="emergency-number">112</span>
-                            <span>All Emergencies (Police / Fire / Ambulance)</span>
-                        </a>
-                        <a class="emergency-item" href="tel:100">
-                            <span class="emergency-number">100</span>
-                            <span>Police</span>
-                        </a>
-                        <a class="emergency-item" href="tel:101">
-                            <span class="emergency-number">101</span>
-                            <span>Fire</span>
-                        </a>
-                        <a class="emergency-item" href="tel:108">
-                            <span class="emergency-number">108</span>
-                            <span>Ambulance</span>
-                        </a>
-                        <a class="emergency-item" href="tel:181">
-                            <span class="emergency-number">181</span>
-                            <span>Women Helpline</span>
-                        </a>
-                        <a class="emergency-item" href="tel:1098">
-                            <span class="emergency-number">1098</span>
-                            <span>Childline</span>
-                        </a>
-                    </div>
-                </div>
+                    <div class="emergency-list" id="emergencyList"></div>
+                </article>
 
-                <div class="safety-card">
+                <article class="safety-card">
                     <div class="card-header">
-                        <i class="fas fa-shield-alt"></i>
+                        <i class="fas fa-shield-alt" aria-hidden="true"></i>
                         <h3>Safety Tips</h3>
                     </div>
                     <ul class="safety-tips">
                         <li>Stay aware of your surroundings</li>
                         <li>Keep valuables secure and out of sight</li>
                         <li>Use well-lit stops and stations</li>
-                        <li>Have emergency contacts readily available</li>
-                        <li>Report suspicious activity immediately</li>
+                        <li>Keep trusted emergency contacts handy</li>
+                        <li>Share your trip details when travelling late</li>
                     </ul>
-                </div>
+                </article>
 
-                <div class="safety-card">
+                <article class="safety-card">
                     <div class="card-header">
-                        <i class="fas fa-map-marked"></i>
-                        <h3>Safe Routes</h3>
+                        <i class="fas fa-map-marked" aria-hidden="true"></i>
+                        <h3>Route Safety Ratings</h3>
                     </div>
-                    <div class="route-safety">
-                        <div class="safety-route high">
-                            <i class="fas fa-check-circle"></i>
-                            <span>Downtown → University</span>
-                            <span class="safety-level">High Safety</span>
-                        </div>
-                        <div class="safety-route medium">
-                            <i class="fas fa-exclamation-circle"></i>
-                            <span>Airport → City Center</span>
-                            <span class="safety-level">Medium Safety</span>
-                        </div>
-                        <div class="safety-route low">
-                            <i class="fas fa-times-circle"></i>
-                            <span>Industrial → Residential</span>
-                            <span class="safety-level">Exercise Caution</span>
-                        </div>
+                    <div class="empty-state">
+                        <i class="fas fa-comments" aria-hidden="true"></i>
+                        <p>No community route safety ratings yet. Reporting launches in Phase 4.</p>
                     </div>
-                </div>
+                </article>
 
-                <div class="safety-card">
+                <article class="safety-card">
                     <div class="card-header">
-                        <i class="fas fa-bell"></i>
+                        <i class="fas fa-bell" aria-hidden="true"></i>
                         <h3>Recent Incidents</h3>
                     </div>
-                    <div class="incident-list">
-                        <div class="incident-item resolved">
-                            <div class="incident-time">2 hours ago</div>
-                            <div class="incident-desc">Minor delay on Route 18 - Resolved</div>
-                        </div>
-                        <div class="incident-item active">
-                            <div class="incident-time">45 min ago</div>
-                            <div class="incident-desc">Traffic congestion on Main St</div>
-                        </div>
-                        <div class="incident-item resolved">
-                            <div class="incident-time">Yesterday</div>
-                            <div class="incident-desc">Signal malfunction at 5th Ave - Fixed</div>
-                        </div>
+                    <div class="empty-state">
+                        <i class="fas fa-inbox" aria-hidden="true"></i>
+                        <p>No incident reports loaded yet. Community reporting arrives in Phase 4.</p>
                     </div>
-                </div>
+                </article>
             </div>
-        </div>
+        </section>
 
         <!-- Route Planner Page -->
-        <div id="plannerPage" class="page">
+        <section id="plannerPage" class="page" aria-labelledby="plannerHeading" hidden>
             <div class="page-header">
-                <h1>Route Planner</h1>
-                <p>Find the best route for your journey</p>
+                <h1 id="plannerHeading">Route Planner</h1>
+                <p>Plan journeys across Chennai (live maps and search arrive in Phase 1)</p>
             </div>
 
             <div class="planner-container">
-                <div class="planner-form">
+                <form class="planner-form" id="plannerForm" novalidate>
                     <div class="form-group">
-                        <label>From</label>
-                        <input type="text" id="fromLocation" placeholder="Enter starting location">
+                        <label for="fromLocation">From</label>
+                        <input type="text" id="fromLocation" name="from" placeholder="Starting area or station in Chennai" autocomplete="off">
                     </div>
                     <div class="form-group">
-                        <label>To</label>
-                        <input type="text" id="toLocation" placeholder="Enter destination">
+                        <label for="toLocation">To</label>
+                        <input type="text" id="toLocation" name="to" placeholder="Destination area or station in Chennai" autocomplete="off">
                     </div>
                     <div class="form-group">
-                        <label>Travel Time</label>
-                        <select id="travelTime">
+                        <label for="travelTime">Travel Time</label>
+                        <select id="travelTime" name="travelTime">
                             <option value="now">Leave now</option>
                             <option value="depart">Depart at specific time</option>
                             <option value="arrive">Arrive by specific time</option>
                         </select>
                     </div>
                     <div class="form-group">
-                        <label>Transport Mode</label>
-                        <div class="transport-modes">
-                            <button type="button" class="mode-btn active" data-mode="all">
-                                <i class="fas fa-globe"></i> All
+                        <span class="field-label" id="modeGroupLabel">Transport Mode</span>
+                        <div class="transport-modes" role="group" aria-labelledby="modeGroupLabel">
+                            <button type="button" class="mode-btn active" data-mode="all" aria-pressed="true">
+                                <i class="fas fa-globe" aria-hidden="true"></i> All
                             </button>
-                            <button type="button" class="mode-btn" data-mode="bus">
-                                <i class="fas fa-bus"></i> Bus
+                            <button type="button" class="mode-btn" data-mode="bus" aria-pressed="false">
+                                <i class="fas fa-bus" aria-hidden="true"></i> Bus
                             </button>
-                            <button type="button" class="mode-btn" data-mode="metro">
-                                <i class="fas fa-train"></i> Metro
+                            <button type="button" class="mode-btn" data-mode="metro" aria-pressed="false">
+                                <i class="fas fa-train-subway" aria-hidden="true"></i> Metro
                             </button>
-                            <button type="button" class="mode-btn" data-mode="walk">
-                                <i class="fas fa-walking"></i> Walk
+                            <button type="button" class="mode-btn" data-mode="walk" aria-pressed="false">
+                                <i class="fas fa-walking" aria-hidden="true"></i> Walk
                             </button>
                         </div>
                     </div>
-                    <button class="btn-primary" onclick="planRoute()">Plan My Route</button>
-                </div>
+                    <button type="submit" class="btn-primary">Plan My Route</button>
+                </form>
 
-                <div class="route-results" id="routeResults">
-                    <div class="route-option">
-                        <div class="route-header">
-                            <div class="route-time">
-                                <span class="duration">25 min</span>
-                                <span class="arrival">Arrives 2:45 PM</span>
-                            </div>
-                            <div class="route-cost">₹30</div>
-                        </div>
-                        <div class="route-steps">
-                            <div class="step">
-                                <i class="fas fa-walking"></i>
-                                <span>Walk 5 min to Central Station</span>
-                            </div>
-                            <div class="step">
-                                <i class="fas fa-train"></i>
-                                <span>Red Line to University (15 min)</span>
-                            </div>
-                            <div class="step">
-                                <i class="fas fa-walking"></i>
-                                <span>Walk 5 min to destination</span>
-                            </div>
-                        </div>
-                    </div>
-
-                    <div class="route-option">
-                        <div class="route-header">
-                            <div class="route-time">
-                                <span class="duration">32 min</span>
-                                <span class="arrival">Arrives 2:52 PM</span>
-                            </div>
-                            <div class="route-cost">₹15</div>
-                        </div>
-                        <div class="route-steps">
-                            <div class="step">
-                                <i class="fas fa-walking"></i>
-                                <span>Walk 3 min to Bus Stop A</span>
-                            </div>
-                            <div class="step">
-                                <i class="fas fa-bus"></i>
-                                <span>Route 42 to University (22 min)</span>
-                            </div>
-                            <div class="step">
-                                <i class="fas fa-walking"></i>
-                                <span>Walk 7 min to destination</span>
-                            </div>
-                        </div>
+                <div class="route-results" id="routeResults" aria-live="polite">
+                    <div class="empty-state empty-state--card">
+                        <i class="fas fa-map-location-dot" aria-hidden="true"></i>
+                        <h3>No route calculated yet</h3>
+                        <p>Live maps (OpenFreeMap), place search (Photon), and walking/driving directions (OpenRouteService via helper API) arrive in Phase 1. Multi-modal Chennai GTFS routing follows in Phase 5.</p>
                     </div>
                 </div>
             </div>
-        </div>
+        </section>
 
         <!-- Profile Page -->
-        <div id="profilePage" class="page">
+        <section id="profilePage" class="page" aria-labelledby="profileHeading" hidden>
             <div class="page-header">
-                <h1>My Profile</h1>
-                <p>Manage your account and preferences</p>
+                <h1 id="profileHeading">My Profile</h1>
+                <p>Guest mode and device preferences</p>
             </div>
 
             <div class="profile-container">
                 <div class="profile-card">
-                    <div class="profile-avatar">
+                    <div class="profile-avatar" aria-hidden="true">
                         <i class="fas fa-user"></i>
                     </div>
                     <div class="profile-info">
-                        <h3 id="userName">John Doe</h3>
-                        <p id="userEmail">john.doe@example.com</p>
-                        <span class="member-since">Member since March 2024</span>
-                    </div>
-                </div>
-
-                <div class="profile-stats">
-                    <div class="stat-item">
-                        <i class="fas fa-route"></i>
-                        <div>
-                            <span class="stat-number">47</span>
-                            <span class="stat-label">Routes Planned</span>
-                        </div>
-                    </div>
-                    <div class="stat-item">
-                        <i class="fas fa-clock"></i>
-                        <div>
-                            <span class="stat-number">12.5h</span>
-                            <span class="stat-label">Time Saved</span>
-                        </div>
-                    </div>
-                    <div class="stat-item">
-                        <i class="fas fa-leaf"></i>
-                        <div>
-                            <span class="stat-number">45kg</span>
-                            <span class="stat-label">CO₂ Saved</span>
-                        </div>
+                        <h3>Guest Mode</h3>
+                        <p>You are browsing without an account. Sign-in with Email and Google (via Supabase) arrives in Phase 3 to sync saved places, trusted contacts, and safety reports.</p>
+                        <button type="button" class="btn-primary" data-action="open-auth">About Accounts</button>
                     </div>
                 </div>
 
                 <div class="preferences-section">
                     <h3>Preferences</h3>
+                    <p class="section-note">Saved only on this device until Phase 3 account sync.</p>
                     <div class="preference-item">
-                        <label>
-                            <input type="checkbox" checked> Push notifications
+                        <label for="prefNotifications">
+                            <input type="checkbox" id="prefNotifications"> Enable notifications (Phase 6)
                         </label>
                     </div>
                     <div class="preference-item">
-                        <label>
-                            <input type="checkbox" checked> Email alerts
+                        <label for="prefEmailAlerts">
+                            <input type="checkbox" id="prefEmailAlerts"> Email alerts (Phase 3)
                         </label>
                     </div>
                     <div class="preference-item">
-                        <label>
-                            <input type="checkbox"> Share location for better routes
+                        <label for="prefShareLocation">
+                            <input type="checkbox" id="prefShareLocation"> Allow location for nearby stops (Phase 2)
                         </label>
                     </div>
-                    <div class="preference-item">
-                        <label>Preferred transport mode:</label>
-                        <select>
-                            <option>All available</option>
-                            <option>Bus priority</option>
-                            <option>Metro priority</option>
-                            <option>Walking friendly</option>
+                    <div class="preference-item preference-item--select">
+                        <label for="prefMode">Preferred transport mode</label>
+                        <select id="prefMode">
+                            <option value="all">All available</option>
+                            <option value="bus">Bus priority</option>
+                            <option value="metro">Metro priority</option>
+                            <option value="walk">Walking friendly</option>
                         </select>
                     </div>
                 </div>
 
                 <div class="recent-activity">
                     <h3>Recent Activity</h3>
-                    <div class="activity-list">
-                        <div class="activity-item">
-                            <i class="fas fa-route"></i>
-                            <div>
-                                <span>Planned route to Downtown</span>
-                                <time>2 hours ago</time>
-                            </div>
-                        </div>
-                        <div class="activity-item">
-                            <i class="fas fa-bus"></i>
-                            <div>
-                                <span>Checked Bus Route 42 schedule</span>
-                                <time>Yesterday</time>
-                            </div>
-                        </div>
-                        <div class="activity-item">
-                            <i class="fas fa-bell"></i>
-                            <div>
-                                <span>Received safety alert</span>
-                                <time>2 days ago</time>
-                            </div>
-                        </div>
+                    <div class="empty-state">
+                        <i class="fas fa-clock-rotate-left" aria-hidden="true"></i>
+                        <p>No saved trips or activity yet. Saved places and recent searches arrive in Phase 3.</p>
                     </div>
                 </div>
             </div>
-        </div>
+        </section>
     </main>
 
-    <script src="script.js"></script>
+    <!-- Footer -->
+    <footer class="app-footer">
+        <div class="app-footer-inner">
+            <p><strong>TransportHub</strong> — Free, non-commercial, open-source Chennai transit companion (MIT Licence).</p>
+            <p>Planned attributions: © OpenStreetMap contributors · OpenFreeMap · Open-Meteo · Verified Chennai GTFS data (Phase 5). Privacy Policy arrives in Phase 7.</p>
+        </div>
+    </footer>
+
+    <!-- Mobile Bottom Navigation -->
+    <nav class="mobile-nav" aria-label="Mobile navigation">
+        <a href="#home" class="mobile-nav-link active" data-nav-link data-page="home">
+            <i class="fas fa-home" aria-hidden="true"></i>
+            <span>Home</span>
+        </a>
+        <a href="#transport" class="mobile-nav-link" data-nav-link data-page="transport">
+            <i class="fas fa-bus" aria-hidden="true"></i>
+            <span>Transport</span>
+        </a>
+        <a href="#safety" class="mobile-nav-link" data-nav-link data-page="safety">
+            <i class="fas fa-shield-alt" aria-hidden="true"></i>
+            <span>Safety</span>
+        </a>
+        <a href="#planner" class="mobile-nav-link" data-nav-link data-page="planner">
+            <i class="fas fa-route" aria-hidden="true"></i>
+            <span>Planner</span>
+        </a>
+        <a href="#profile" class="mobile-nav-link" data-nav-link data-page="profile">
+            <i class="fas fa-user" aria-hidden="true"></i>
+            <span>Profile</span>
+        </a>
+    </nav>
+
+    <script type="module" src="/src/main.js"></script>
 </body>
 </html>

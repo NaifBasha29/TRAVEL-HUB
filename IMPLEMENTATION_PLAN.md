@@ -8,18 +8,18 @@ Last updated: 19 December 2026
 
 ## 1. Where the project stands today
 
-TransportHub is a plain HTML / CSS / JavaScript website built with Vite. The design and pages exist, and Phase 0a fixes housekeeping, tooling, and India defaults; Phase 0b replaces the demo script/UI with `src/` ES modules, mobile bottom navigation, and honest empty states.
+TransportHub is a vanilla HTML / CSS / JavaScript web app built with Vite ES modules under `src/`. Phases 0a and 0b establish the clean repo, India/Chennai defaults, mobile bottom tab bar, Guest Mode preferences, and honest empty states while Phases 1–5 wire real data.
 
-| Part | Current state (pre-Phase 0b) |
+| Part | Current state (after Phase 0b) |
 |---|---|
-| Login | Accepts any email/password, nothing is saved, logs out on refresh |
-| Route Planner | Always shows the same two made-up routes (now shown in ₹) |
-| Bus & metro times | Typed into the page, never change |
-| Weather | Random temperature every minute |
-| Nearby Stops | Always says "Found 8 stops" without checking location |
-| Home stats | Invented numbers that change randomly |
-| Emergency numbers | Updated to Indian `tel:` numbers (`112`, `100`, `101`, `108`, `181`, `1098`) in Phase 0a |
-| Prices | Updated to `₹` in Phase 0a |
+| Login | Honest Phase 3 notice modal (no fake login); Guest Mode active |
+| Route Planner | Validates inputs and saves preferred mode locally; real routes arrive in Phase 1 |
+| Bus, metro & suburban rail | Honest empty states for MTC / CMRL / SRR (Phase 5 GTFS) |
+| Weather | `--°C` / "Not connected yet" (Phase 2 Open-Meteo) |
+| Nearby Stops | Honest Phase 2 notice (no fake "Found 8 stops") |
+| Home stats | Removed fabricated stats; replaced with honest Chennai Essentials (`112`, `₹0`, Guest Mode) |
+| Emergency numbers | Indian `tel:` numbers (`112`, `100`, `101`, `108`, `181`, `1098`) + `112` disclaimer |
+| Prices | `formatFareINR()` helper ready for `₹` fares |
 
 ---
 
@@ -103,12 +103,12 @@ TransportHub is a plain HTML / CSS / JavaScript website built with Vite. The des
 - [x] Verify build, audit, and commit Phase 0a — **stop for review before Phase 0b**
 
 ### Phase 0b – ES module refactor, mobile bottom nav & honest empty states
-- [ ] Refactor root `script.js` and `style.css` into Vite ES modules under `src/` (`config`, `i18n`, `state`, `ui`, `utils`, `styles`)
-- [ ] Replace inline `onclick` attributes with `data-page` / `data-action` delegation and `<script type="module" src="/src/main.js">`
-- [ ] Add mobile bottom tab bar (`≤ 768px`, `env(safe-area-inset-bottom)`, ≥ 44 px touch targets)
-- [ ] Remove fake home stats, `updateStats()` / `updateWeather()` timers, fake Route 42 / Downtown Express schedules, fake safe routes/incidents, and John Doe profile — replace with honest empty states + `112` disclaimer
-- [ ] Wire device-local preferences (`localStorage`) in Guest Mode and honest Phase 3 notice in Auth modal
-- [ ] Run `npm run build`, audit command (`Get-ChildItem index.html, src -Recurse -Include *.html,*.js | Select-String ...`), desktop/mobile browser QA, and commit Phase 0b
+- [x] Refactor root `script.js` and `style.css` into Vite ES modules under `src/` (`config`, `i18n`, `state`, `ui`, `utils`, `styles`)
+- [x] Replace inline `onclick` attributes with `data-page` / `data-action` delegation and `<script type="module" src="/src/main.js">`
+- [x] Add mobile bottom tab bar (`≤ 768px`, `env(safe-area-inset-bottom)`, ≥ 44 px touch targets)
+- [x] Remove fake home stats, `updateStats()` / `updateWeather()` timers, fake Route 42 / Downtown Express schedules, fake safe routes/incidents, and John Doe profile — replace with honest empty states + `112` disclaimer
+- [x] Wire device-local preferences (`localStorage`) in Guest Mode and honest Phase 3 notice in Auth modal
+- [x] Run `npm run build`, audit command (`Get-ChildItem index.html, src -Recurse -Include *.html,*.js | Select-String ...`), desktop/mobile browser QA, and commit Phase 0b
 
 ### Phase 1 – Real maps & route planning (1–2 weeks)
 - [ ] Add MapLibre GL JS with the OpenFreeMap `liberty` style centered on Chennai
