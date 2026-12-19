@@ -24,6 +24,7 @@ const EN_STRINGS = {
   'notify.modeBus': 'Bus',
   'notify.modeMetro': 'Metro',
   'notify.modeWalk': 'Walk',
+  'planner.previewUnavailable': 'Route preview unavailable yet',
   'auth.modalTitle': 'Accounts Coming in Phase 3',
   'auth.modalBody': 'Real sign-in with Email and Google (via Supabase) arrives in Phase 3. Right now TransportHub runs in Guest Mode — no account is needed to browse transit info, plan routes, or call emergency numbers.',
   'auth.close': 'Close',

@@ -1,3 +1,12 @@
+const FOCUSABLE_SELECTOR = [
+  'button:not([disabled])',
+  'a[href]',
+  'input:not([disabled])',
+  'select:not([disabled])',
+  'textarea:not([disabled])',
+  '[tabindex]:not([tabindex="-1"])',
+].join(', ');
+
 export function initAuthModal() {
   const modal = document.getElementById('authModal');
   const closeBtn = document.getElementById('authModalClose');
@@ -10,6 +19,34 @@ export function initAuthModal() {
 
   function isOpen() {
     return modal.classList.contains('is-open');
+  }
+
+  function getFocusableElements() {
+    return Array.from(modal.querySelectorAll(FOCUSABLE_SELECTOR)).filter(
+      (el) => el.offsetParent !== null
+    );
+  }
+
+  function trapFocus(event) {
+    const focusables = getFocusableElements();
+    if (focusables.length === 0) {
+      event.preventDefault();
+      return;
+    }
+
+    const first = focusables[0];
+    const last = focusables[focusables.length - 1];
+    const active = document.activeElement;
+
+    if (event.shiftKey) {
+      if (active === first || !modal.contains(active)) {
+        event.preventDefault();
+        last.focus();
+      }
+    } else if (active === last || !modal.contains(active)) {
+      event.preventDefault();
+      first.focus();
+    }
   }
 
   function open(triggerEl = document.activeElement) {
@@ -49,8 +86,13 @@ export function initAuthModal() {
   });
 
   document.addEventListener('keydown', (event) => {
-    if (event.key === 'Escape' && isOpen()) {
+    if (!isOpen()) {
+      return;
+    }
+    if (event.key === 'Escape') {
       close();
+    } else if (event.key === 'Tab') {
+      trapFocus(event);
     }
   });
 

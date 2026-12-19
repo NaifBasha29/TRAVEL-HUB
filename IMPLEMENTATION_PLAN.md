@@ -110,11 +110,21 @@ TransportHub is a vanilla HTML / CSS / JavaScript web app built with Vite ES mod
 - [x] Wire device-local preferences (`localStorage`) in Guest Mode and honest Phase 3 notice in Auth modal
 - [x] Run `npm run build`, audit command (`Get-ChildItem index.html, src -Recurse -Include *.html,*.js | Select-String ...`), desktop/mobile browser QA, and commit Phase 0b
 
-### Phase 1 – Real maps & route planning (1–2 weeks)
-- [ ] Add MapLibre GL JS with the OpenFreeMap `liberty` style centered on Chennai
-- [ ] Photon autocomplete (400 ms debounce, biased to Chennai) via helper API `/api/search`
-- [ ] Walking / driving routes via OpenRouteService through helper API `/api/route` (API key kept on VPS)
-- [ ] Draw routes on map with step-by-step instructions, total time, and arrival time
+### Phase 0c – Polish
+- [x] Verify `390×844` mobile bottom-nav clearance on the Transport page (`+23.78px` footer gap, zero horizontal overflow)
+- [x] Upgrade Font Awesome CDN from `6.0.0` to `6.7.2` with SRI and verify all 45 icons render
+- [x] Add `Tab` / `Shift+Tab` focus trap to the auth modal
+- [x] Fix `"MTC · CMRL · SRR"` wrap at `1280px` (all 4 essentials cards single-line)
+- [x] Move `'Route preview unavailable yet'` into `src/i18n/strings.js` and rename `data-action="live-updates"` to `"view-transport"`
+
+### Phase 1a – Frontend map & place search (no server needed)
+- [ ] Add MapLibre GL JS with the OpenFreeMap `liberty` style centered on Chennai on the Route Planner page
+- [ ] Photon autocomplete for From / To (`400 ms` debounce, Chennai location bias, min 3 characters, in-memory cache, `"© OpenStreetMap contributors"`)
+- [ ] Render selected From / To places as markers on the map (no routing yet)
+
+### Phase 1b – Helper API & walking/driving routing (needs VPS + ORS key)
+- [ ] Node.js helper API on the Google Cloud VPS (`/api/search`, `/api/route`) hiding `ORS_API_KEY` with caching
+- [ ] OpenRouteService walking / driving routes drawn on the map with step-by-step instructions, total time, and arrival time
 - [ ] Mode filter buttons (`All`, `Bus`, `Metro`, `Walk`) and friendly error/offline states
 
 ### Phase 2 – Location, nearby stops & weather (1 week)

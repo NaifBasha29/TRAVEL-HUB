@@ -145,7 +145,7 @@ function initPreferencesAndPlanner() {
         icon.setAttribute('aria-hidden', 'true');
 
         const title = document.createElement('h3');
-        title.textContent = 'Route preview unavailable yet';
+        title.textContent = t('planner.previewUnavailable');
 
         const desc = document.createElement('p');
         desc.textContent = noticeMessage;
@@ -173,7 +173,7 @@ function initQuickActions() {
     const action = actionBtn.getAttribute('data-action');
     if (action === 'nearby-stops') {
       showNotification(t('notify.nearbySoon'), 'info');
-    } else if (action === 'live-updates') {
+    } else if (action === 'view-transport') {
       showPage('transport');
       showNotification(t('notify.transportEmpty'), 'info');
     } else if (action === 'safety-alerts') {
