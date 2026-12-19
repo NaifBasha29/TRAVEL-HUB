@@ -78,7 +78,7 @@ TransportHub is a vanilla HTML / CSS / JavaScript web app built with Vite ES mod
 
 **VPS tasks** (alongside Phases 1–5):
 - [ ] Confirm machine type, region, disk type, and ₹1 budget alert
-- [ ] Install Node.js LTS, Nginx, Certbot; firewall open only on ports 22, 80, 443 (ensure Nginx serves `.mjs` as `application/javascript` for the MapLibre worker)
+- [ ] Install Node.js LTS, Nginx, Certbot; firewall open only on ports 22, 80, 443 (ensure Nginx serves `.mjs` as `application/javascript` for the MapLibre worker, and sends `Cache-Control: no-cache` for `/index.html`, `/sw.js`, and `/manifest.webmanifest`)
 - [ ] Small Node.js helper API: `/api/route`, `/api/search`, `/api/weather`, `/api/live-buses` with caching
 - [ ] Store private keys strictly in a server-side `.env` (never committed)
 - [ ] Daily cron job to ping Supabase
@@ -158,10 +158,12 @@ TransportHub is a vanilla HTML / CSS / JavaScript web app built with Vite ES mod
 - [ ] Implement lightweight client-side direct + 1-transfer routing across MTC / CMRL / SRR
 - [ ] Populate Transport page lines, timetables, and service alerts (plus `/api/live-buses` if live feeds become available)
 
-### Phase 6 – Installable phone app / PWA (3–4 days)
-- [ ] Web app manifest (name, icons, theme colour)
-- [ ] Service worker: fast loading, offline access to saved routes and emergency numbers
-- [ ] Install prompt (optional web push later)
+### Phase 6 – Installable phone app / PWA
+- [x] Web app manifest (`short_name: "TransportHub"`, `192×192`, `512×512`, `maskable`, `apple-touch-icon`, `#3b82f6`, `display: standalone`, generated via zero-dependency `scripts/generate-icons.mjs`)
+- [x] Self-hosted `@fontsource/inter` (`latin` + `latin-ext` weights `400–700`) and `@fortawesome/fontawesome-free` (`fontawesome` + `solid` + `brands` `woff2`) — removed Google Fonts and cdnjs `<link>` tags
+- [x] Workbox service worker via `vite-plugin-pwa`: precaches app shell & `woff2` (explicitly excluding `maplibre-gl*`); `NetworkFirst` for navigation (`index.html`, 3s timeout); `"New version available – Reload"` prompt; zero SW caching for Photon, Open-Meteo, or OpenFreeMap tiles
+- [x] `navigator.storage?.persist?.()` requested after first saved trusted contact + iOS non-standalone 7-day warning note
+- [x] Inline `#sosModal` location status (`"Location attached ✓"` / errors — no overlapping toast on mobile)
 
 ### Phase 7 – Testing & launch (1 week)
 - [ ] Test on real Android phones and an iPhone on slow mobile data

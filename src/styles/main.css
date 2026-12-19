@@ -550,6 +550,97 @@ a.essential-card:hover {
     color: #991b1b;
 }
 
+.location-status--success {
+    background: #ecfdf5;
+    border-color: #a7f3d0;
+    color: #065f46;
+    font-weight: 500;
+}
+
+.ios-storage-note {
+    font-size: 0.84rem;
+    color: #92400e;
+    background: var(--color-warning-soft);
+    border: 1px solid #fcd34d;
+    padding: 0.65rem 0.8rem;
+    border-radius: 0.5rem;
+    line-height: 1.4;
+}
+
+.ios-storage-note[hidden] {
+    display: none;
+}
+
+/* Service Worker Update Banner */
+.sw-update-banner {
+    position: fixed;
+    bottom: 1.25rem;
+    right: 1.25rem;
+    z-index: 2500;
+    background: #1e293b;
+    color: #ffffff;
+    padding: 0.75rem 0.9rem 0.75rem 1.1rem;
+    border-radius: 0.75rem;
+    box-shadow: 0 12px 28px rgba(15, 23, 42, 0.28);
+    display: flex;
+    align-items: center;
+    gap: 0.9rem;
+    max-width: 380px;
+}
+
+.sw-update-banner[hidden] {
+    display: none;
+}
+
+.sw-update-banner__text {
+    font-size: 0.92rem;
+    font-weight: 500;
+}
+
+.sw-update-banner__actions {
+    display: flex;
+    align-items: center;
+    gap: 0.35rem;
+    margin-left: auto;
+}
+
+.sw-update-banner__reload {
+    min-height: 40px;
+    padding: 0.4rem 0.85rem;
+    border: none;
+    border-radius: 0.45rem;
+    background: var(--color-primary);
+    color: #ffffff;
+    font-size: 0.875rem;
+    font-weight: 600;
+    font-family: inherit;
+    cursor: pointer;
+}
+
+.sw-update-banner__reload:hover {
+    background: var(--color-primary-dark);
+}
+
+.sw-update-banner__dismiss {
+    min-width: 40px;
+    min-height: 40px;
+    border: none;
+    background: transparent;
+    color: #cbd5e1;
+    font-size: 1.35rem;
+    line-height: 1;
+    border-radius: 0.45rem;
+    cursor: pointer;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+}
+
+.sw-update-banner__dismiss:hover {
+    color: #ffffff;
+    background: rgba(255, 255, 255, 0.12);
+}
+
 .location-optin-actions {
     display: flex;
     gap: 0.5rem;
@@ -2124,6 +2215,19 @@ a.essential-card:hover {
     .contact-remove-btn {
         min-width: 44px;
         min-height: 44px;
+    }
+
+    .sw-update-banner {
+        bottom: calc(var(--mobile-nav-height) + env(safe-area-inset-bottom) + 0.75rem);
+        left: 1rem;
+        right: 1rem;
+        max-width: none;
+    }
+
+    .sw-update-banner__reload,
+    .sw-update-banner__dismiss {
+        min-height: 44px;
+        min-width: 44px;
     }
 
     .app-footer {

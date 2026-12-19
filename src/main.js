@@ -1,3 +1,14 @@
+import '@fontsource/inter/latin-400.css';
+import '@fontsource/inter/latin-500.css';
+import '@fontsource/inter/latin-600.css';
+import '@fontsource/inter/latin-700.css';
+import '@fontsource/inter/latin-ext-400.css';
+import '@fontsource/inter/latin-ext-500.css';
+import '@fontsource/inter/latin-ext-600.css';
+import '@fontsource/inter/latin-ext-700.css';
+import '@fortawesome/fontawesome-free/css/fontawesome.min.css';
+import '@fortawesome/fontawesome-free/css/solid.min.css';
+import '@fortawesome/fontawesome-free/css/brands.min.css';
 import './styles/main.css';
 import { APP_CONFIG } from './config/app.js';
 import { t } from './i18n/strings.js';
@@ -18,6 +29,7 @@ import { createAutocomplete } from './ui/autocomplete.js';
 import { initNavigation, showPage } from './ui/navigation.js';
 import { createDialogController, initAuthModal } from './ui/modal.js';
 import { showNotification } from './ui/notifications.js';
+import { initPwaUpdates } from './ui/pwaUpdate.js';
 
 const MODE_LABEL_KEYS = {
   all: 'notify.modeAll',
@@ -226,17 +238,29 @@ function clearLocationStatus(statusEl) {
     return;
   }
   statusEl.textContent = '';
-  statusEl.classList.remove('location-status--error');
+  statusEl.classList.remove('location-status--error', 'location-status--success');
   statusEl.hidden = true;
 }
 
-function showLocationStatus(statusEl, message, isError = false) {
+function showLocationStatus(statusEl, message, variant = 'info') {
   if (!statusEl) {
     return;
   }
   statusEl.textContent = message;
-  statusEl.classList.toggle('location-status--error', isError);
+  statusEl.classList.toggle('location-status--error', variant === 'error' || variant === true);
+  statusEl.classList.toggle('location-status--success', variant === 'success');
   statusEl.hidden = false;
+}
+
+function isIosNonStandalone() {
+  if (typeof navigator === 'undefined' || typeof window === 'undefined') {
+    return false;
+  }
+  const isIos = /iPhone|iPad|iPod/i.test(navigator.userAgent);
+  const isStandalone =
+    window.matchMedia?.('(display-mode: standalone)').matches
+    || navigator.standalone === true;
+  return isIos && !isStandalone;
 }
 
 function showLocationOptIn(statusEl, onConfirm) {
@@ -488,6 +512,12 @@ function initAppFeatures() {
   const contactFormError = document.getElementById('contactFormError');
   const contactAddBtn = document.getElementById('contactAddBtn');
   const trustedContactsList = document.getElementById('trustedContactsList');
+  const iosContactsNote = document.getElementById('iosContactsNote');
+
+  if (iosContactsNote && isIosNonStandalone()) {
+    iosContactsNote.textContent = t('contacts.iosStandaloneNote');
+    iosContactsNote.hidden = false;
+  }
 
   // Dual-Mode Sheet (#sosModal: 'sos' vs calm 'trip')
   const sosModalEl = document.getElementById('sosModal');
@@ -857,7 +887,9 @@ function initAppFeatures() {
       syncShareAndContactsUI();
       await refreshWeather(coords);
 
-      if (coords.isApproximate) {
+      if (source === 'sheet-trip') {
+        showLocationStatus(sosLocStatus, t('location.sosAttachedInline'), 'success');
+      } else if (coords.isApproximate) {
         const km = coords.accuracy !== null ? (coords.accuracy / 1000).toFixed(1) : '?';
         showNotification(t('notify.locationApproximate', { km }), 'info');
       } else {
@@ -868,8 +900,11 @@ function initAppFeatures() {
       const fullMessage = source === 'safety' || source === 'sheet-trip'
         ? `${message} ${t('location.shareNotAttached')}`
         : message;
-      showLocationStatus(statusEl, fullMessage, true);
-      showNotification(message, 'error');
+      showLocationStatus(statusEl, fullMessage, 'error');
+      // Keep feedback strictly inline inside #sosModal so toasts never overlap it on mobile.
+      if (source !== 'sheet-trip') {
+        showNotification(message, 'error');
+      }
     } finally {
       setLocatingState(false);
     }
@@ -877,6 +912,7 @@ function initAppFeatures() {
 
   // One-time SOS location consent: NEVER modifies saved prefs.shareLocation;
   // NEVER delays/disables Call 112 or messaging links; falls back to last known.
+  // Feedback stays strictly inline inside #sosLocationStatus (no overlapping toast).
   async function requestSosLocationOneTime() {
     if (sosLocatingInProgress) {
       return;
@@ -891,7 +927,7 @@ function initAppFeatures() {
       sosSheetIsLastKnown = false;
       lastKnownLocation = coords;
       syncShareAndContactsUI();
-      showNotification(t('notify.sosLocationAttached'), 'success', 2500);
+      showLocationStatus(sosLocStatus, t('location.sosAttachedInline'), 'success');
     } catch (err) {
       if (lastKnownLocation) {
         const timeStr = formatClockTime(lastKnownLocation.capturedAt);
@@ -901,12 +937,11 @@ function initAppFeatures() {
         showLocationStatus(
           sosLocStatus,
           t('location.sosLastKnownUsed', { time: timeStr }),
-          false
+          'info'
         );
-        showNotification(t('notify.sosLastKnownFallback', { time: timeStr }), 'info', 3000);
       } else {
         const msg = `${t(getLocationErrorKey(err))} ${t('location.shareNotAttached')}`;
-        showLocationStatus(sosLocStatus, msg, true);
+        showLocationStatus(sosLocStatus, msg, 'error');
       }
     } finally {
       setSosLocatingState(false);
@@ -1120,6 +1155,7 @@ function bootstrap() {
       }
     },
   });
+  initPwaUpdates();
   // Load default Chennai weather immediately — never triggers geolocation on load.
   refreshWeather(null);
 }

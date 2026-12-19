@@ -66,16 +66,19 @@ export function createDialogController(
     if (!isOpen()) {
       return;
     }
+    // Restore focus (or blur) before setting aria-hidden="true" to avoid browser a11y warnings.
+    if (lastTrigger && typeof lastTrigger.focus === 'function') {
+      lastTrigger.focus();
+    } else if (document.activeElement instanceof HTMLElement && modal.contains(document.activeElement)) {
+      document.activeElement.blur();
+    }
+    lastTrigger = null;
     modal.classList.remove('is-open');
     modal.setAttribute('aria-hidden', 'true');
     document.body.classList.remove('modal-open');
     if (typeof onClose === 'function') {
       onClose();
     }
-    if (lastTrigger && typeof lastTrigger.focus === 'function') {
-      lastTrigger.focus();
-    }
-    lastTrigger = null;
   }
 
   if (closeBtn) {

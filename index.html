@@ -5,10 +5,11 @@
     <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
     <meta name="description" content="Free, open-source public transit companion for daily commuters in Chennai, India.">
     <meta name="theme-color" content="#3b82f6">
+    <meta name="mobile-web-app-capable" content="yes">
+    <meta name="apple-mobile-web-app-capable" content="yes">
     <link rel="icon" type="image/svg+xml" href="/favicon.svg">
+    <link rel="apple-touch-icon" href="/icons/apple-touch-icon-180.png">
     <title>TransportHub — Chennai Journey Companion</title>
-    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700&display=swap" rel="stylesheet">
-    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.7.2/css/all.min.css" integrity="sha512-Evv84Mr4kqVGRNSgIGL/F/aIDqQb7xQ2vcrdIwxfjThSH8CSR7PBEakCr51Ck+w+/U6swU2Im1vVX0SVk9ABhg==" crossorigin="anonymous" referrerpolicy="no-referrer">
 </head>
 <body>
     <!-- Top Navigation -->
@@ -384,6 +385,7 @@
                             <i class="fas fa-mobile-screen" aria-hidden="true"></i>
                             <span>Stored only on this phone (localStorage). Clearing browser data removes them. Nothing is uploaded.</span>
                         </p>
+                        <p id="iosContactsNote" class="ios-storage-note" role="note" hidden></p>
                         <form id="trustedContactForm" class="contact-form" novalidate>
                             <div class="form-group">
                                 <label for="contactNameInput">Name</label>
@@ -625,6 +627,15 @@
             </div>
         </section>
     </main>
+
+    <!-- Service Worker Update Prompt -->
+    <div id="swUpdateBanner" class="sw-update-banner" role="status" aria-live="polite" hidden>
+        <span class="sw-update-banner__text">New version available</span>
+        <div class="sw-update-banner__actions">
+            <button type="button" id="swReloadBtn" class="sw-update-banner__reload">Reload</button>
+            <button type="button" id="swDismissBtn" class="sw-update-banner__dismiss" aria-label="Dismiss update notice">&times;</button>
+        </div>
+    </div>
 
     <!-- Footer -->
     <footer class="app-footer">

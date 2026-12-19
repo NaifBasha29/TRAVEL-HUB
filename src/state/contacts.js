@@ -131,6 +131,12 @@ export function addContact({ name, phone }) {
   if (!saved) {
     return { ok: false, errorKey: 'contacts.errorStorage', contacts: existing };
   }
+
+  // Ask the browser to persist storage after the first trusted contact is saved.
+  if (existing.length === 0 && typeof navigator !== 'undefined' && navigator.storage?.persist) {
+    navigator.storage.persist().catch(() => {});
+  }
+
   return { ok: true, errorKey: null, contacts: next };
 }
 
