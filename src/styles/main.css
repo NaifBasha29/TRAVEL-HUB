@@ -803,10 +803,6 @@ a.essential-card:hover {
     background: #fef2f2;
 }
 
-.placeholder-email {
-    color: #991b1b;
-}
-
 .privacy-updated {
     font-size: 0.875rem;
     color: var(--color-muted);

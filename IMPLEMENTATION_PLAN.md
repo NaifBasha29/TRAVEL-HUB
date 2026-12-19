@@ -173,7 +173,7 @@ TransportHub is a vanilla HTML / CSS / JavaScript web app built with Vite ES mod
 ### Phase 7b – Testing & launch (1 week)
 - [ ] Test on real Android phones and an iPhone on slow mobile data
 - [ ] Audit Supabase RLS and verify zero secret keys exist in frontend bundles
-- [x] Add Privacy Policy page and full data attributions — discloses IP/browser info + search text sent to Photon (komoot), map tiles from OpenFreeMap, rounded coordinates (~1 km) to Open-Meteo, and exact coordinates only in user-initiated share drafts *(replace placeholder email before public launch)*
+- [x] Add Privacy Policy page and full data attributions — discloses IP/browser info + search text sent to Photon (komoot), map tiles from OpenFreeMap, rounded coordinates (~1 km) to Open-Meteo, and exact coordinates only in user-initiated share drafts
 - [ ] Deploy on Google Cloud VPS (Nginx + Let's Encrypt HTTPS + helper API), with Netlify ready as backup
 - [ ] 10–20 commuter pilot in Chennai; fix reported issues
 
