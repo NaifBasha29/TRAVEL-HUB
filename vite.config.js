@@ -52,7 +52,7 @@ export default defineConfig(({ command, mode }) => {
         },
         workbox: {
           globPatterns: ['**/*.{html,js,css,svg,png,woff2,webmanifest}'],
-          globIgnores: ['**/maplibre-gl*'],
+          globIgnores: ['**/maplibre-gl*', '**/data/**'],
           navigateFallback: null,
           cleanupOutdatedCaches: true,
           runtimeCaching: [
@@ -64,6 +64,21 @@ export default defineConfig(({ command, mode }) => {
                 networkTimeoutSeconds: 3,
                 expiration: {
                   maxEntries: 3,
+                },
+              },
+            },
+            {
+              urlPattern: ({ url }) =>
+                url.pathname.startsWith('/data/') && url.pathname.endsWith('.json'),
+              handler: 'StaleWhileRevalidate',
+              options: {
+                cacheName: 'transit-data-v1',
+                expiration: {
+                  maxEntries: 6,
+                  maxAgeSeconds: 30 * 24 * 60 * 60,
+                },
+                cacheableResponse: {
+                  statuses: [200],
                 },
               },
             },

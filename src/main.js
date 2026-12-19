@@ -20,6 +20,16 @@ import {
   canUseWebShare,
   triggerWebShare,
 } from './services/share.js';
+import {
+  findNearestStations,
+  formatDataAsOfDate,
+  formatSecondsClock,
+  formatStraightLineDistance,
+  getChennaiDateParts,
+  isFeedValidOnDate,
+  loadAllTransitData,
+} from './services/transitData.js';
+import { planTransitRoutes } from './services/transitRouter.js';
 import { createAutocomplete } from './ui/autocomplete.js';
 import { initNavigation, showPage } from './ui/navigation.js';
 import { createDialogController, initAuthModal } from './ui/modal.js';
@@ -37,6 +47,8 @@ const MODE_LABEL_KEYS = {
 let routeMap = null;
 let mapInitPromise = null;
 let mapUnavailable = false;
+let transitDataCache = null;
+let transitLoadPromise = null;
 let userLocation = null;
 let lastKnownLocation = null;
 let sosSheetLocation = null;
@@ -440,6 +452,139 @@ function ensurePlannerMap() {
   });
 }
 
+function formatDuration(seconds) {
+  const mins = Math.max(1, Math.round(seconds / 60));
+  if (mins < 60) {
+    return t('transit.durationMin', { min: mins });
+  }
+  const hr = Math.floor(mins / 60);
+  const rem = mins % 60;
+  return rem > 0 ? t('transit.durationHrMin', { hr, min: rem }) : `${hr} hr`;
+}
+
+function getCurrentChennaiTimeHHMM() {
+  const parts = getChennaiDateParts();
+  const h = String(Math.floor(parts.secondsSinceMidnight / 3600)).padStart(2, '0');
+  const m = String(Math.floor((parts.secondsSinceMidnight % 3600) / 60)).padStart(2, '0');
+  return `${h}:${m}`;
+}
+
+function parseTimeInputMinutes(value) {
+  const match = /^([01]\d|2[0-3]):([0-5]\d)$/.exec(String(value || '').trim());
+  if (!match) {
+    return null;
+  }
+  return Number(match[1]) * 60 + Number(match[2]);
+}
+
+function renderLinesList(container, feed, query, { outdated, showSuburbanNote = false }) {
+  if (!container) {
+    return;
+  }
+  container.textContent = '';
+
+  if (outdated) {
+    const p = document.createElement('p');
+    p.className = 'transit-empty-text';
+    p.textContent = t('transit.outdatedBanner');
+    container.appendChild(p);
+    return;
+  }
+
+  const q = String(query || '').trim().toLowerCase();
+  const lines = feed?.lines || [];
+  const stations = feed?.stations || [];
+  const matchedLines = [];
+
+  for (const line of lines) {
+    const lineMatches =
+      !q
+      || line.name.toLowerCase().includes(q)
+      || line.id.toLowerCase().includes(q)
+      || (line.longName && line.longName.toLowerCase().includes(q));
+    const stationMatches = q
+      ? line.stops.some((stIdx) => {
+        const st = stations[stIdx];
+        return st && (st[1].toLowerCase().includes(q) || st[0].toLowerCase().includes(q));
+      })
+      : true;
+
+    if (lineMatches || stationMatches) {
+      matchedLines.push({ line, openBySearch: Boolean(q) && stationMatches });
+    }
+  }
+
+  if (matchedLines.length === 0) {
+    const empty = document.createElement('p');
+    empty.className = 'transit-empty-text';
+    empty.textContent = t('transit.searchEmpty', { query });
+    container.appendChild(empty);
+    return;
+  }
+
+  matchedLines.forEach(({ line, openBySearch }, idx) => {
+    const details = document.createElement('details');
+    details.className = 'line-accordion';
+    if (openBySearch || (!q && showSuburbanNote === false && idx === 0)) {
+      details.open = true;
+    }
+
+    const summary = document.createElement('summary');
+    summary.className = 'line-accordion__summary';
+
+    const badge = document.createElement('span');
+    badge.className = 'line-badge';
+    badge.style.backgroundColor = line.color || '#2563eb';
+    badge.setAttribute('aria-hidden', 'true');
+
+    const info = document.createElement('span');
+    info.className = 'line-accordion__info';
+
+    const nameEl = document.createElement('span');
+    nameEl.className = 'line-accordion__name';
+    nameEl.textContent = line.name;
+
+    const metaEl = document.createElement('span');
+    metaEl.className = 'line-accordion__meta';
+    metaEl.textContent = t('transit.lineMeta', {
+      stops: line.stops.length,
+      trips: line.tripCount,
+    });
+
+    info.append(nameEl, metaEl);
+
+    const chevron = document.createElement('i');
+    chevron.className = 'fas fa-chevron-down line-accordion__chevron';
+    chevron.setAttribute('aria-hidden', 'true');
+
+    summary.append(badge, info, chevron);
+
+    const ul = document.createElement('ul');
+    ul.className = 'station-list';
+
+    line.stops.forEach((stIdx) => {
+      const st = stations[stIdx];
+      if (!st) return;
+      const li = document.createElement('li');
+      const isMatch =
+        Boolean(q) && (st[1].toLowerCase().includes(q) || st[0].toLowerCase().includes(q));
+      li.className = isMatch ? 'station-chip station-chip--match' : 'station-chip';
+      li.textContent = st[1];
+      ul.appendChild(li);
+    });
+
+    details.append(summary, ul);
+    container.appendChild(details);
+  });
+
+  if (showSuburbanNote) {
+    const note = document.createElement('p');
+    note.className = 'transit-data-note';
+    note.textContent = t('transit.suburbanDataNote');
+    container.appendChild(note);
+  }
+}
+
 function renderResultCard(routeResults, { iconClass, title, body }) {
   if (!routeResults) {
     return;
@@ -485,8 +630,27 @@ function initAppFeatures() {
   const plannerLocBtn = document.getElementById('plannerUseLocationBtn');
   const plannerLocStatus = document.getElementById('plannerLocationStatus');
   const plannerShareTripBtn = document.getElementById('plannerShareTripBtn');
+  const travelTimeSelect = document.getElementById('travelTime');
+  const targetTimeRow = document.getElementById('targetTimeRow');
+  const targetTimeLabel = document.getElementById('targetTimeLabel');
+  const targetTimeInput = document.getElementById('targetTime');
   const homeSosBtn = document.getElementById('homeSosBtn');
   const safetySosBtn = document.getElementById('safetySosBtn');
+
+  // Phase 5a Transport elements
+  const transportFreshnessBadge = document.getElementById('transportFreshnessBadge');
+  const transportOutdatedBanner = document.getElementById('transportOutdatedBanner');
+  const transportOutdatedDetail = document.getElementById('transportOutdatedDetail');
+  const transportSearchInput = document.getElementById('transitSearchInput');
+  const transportSearchClear = document.getElementById('transitSearchClear');
+  const transportLoadError = document.getElementById('transportLoadError');
+  const transportLoadErrorText = document.getElementById('transportLoadErrorText');
+  const transportRetryBtn = document.getElementById('transportRetryBtn');
+  const cmrlLinesList = document.getElementById('cmrlLinesList');
+  const suburbanLinesList = document.getElementById('suburbanLinesList');
+  const transportUseLocBtn = document.getElementById('transportUseLocationBtn');
+  const transportLocStatus = document.getElementById('transportLocationStatus');
+  const nearbyStationsList = document.getElementById('nearbyStationsList');
 
   // Safety Share Card
   const safetyOfflineBanner = document.getElementById('safetyOfflineBanner');
@@ -791,6 +955,7 @@ function initAppFeatures() {
       idPrefix: 'from',
       onSelect: (place) => {
         selectedPlaces.from = place;
+        routeMap?.clearTransitMarkers();
         routeMap?.setMarker('from', place);
         syncShareAndContactsUI();
       },
@@ -805,17 +970,469 @@ function initAppFeatures() {
       idPrefix: 'to',
       onSelect: (place) => {
         selectedPlaces.to = place;
+        routeMap?.clearTransitMarkers();
         routeMap?.setMarker('to', place);
         syncShareAndContactsUI();
       },
     })
     : null;
 
+  function renderNearbyStations() {
+    if (!nearbyStationsList) {
+      return;
+    }
+    nearbyStationsList.textContent = '';
+
+    const kmLabel = (APP_CONFIG.transit.nearbyRadiusMeters / 1000).toFixed(0);
+    if (!userLocation) {
+      const p = document.createElement('p');
+      p.className = 'transit-empty-text';
+      p.textContent = t('transit.nearbyPrompt');
+      nearbyStationsList.appendChild(p);
+      return;
+    }
+    if (!transitDataCache) {
+      const p = document.createElement('p');
+      p.className = 'transit-loading-text';
+      p.textContent = t('transit.loading');
+      nearbyStationsList.appendChild(p);
+      return;
+    }
+
+    const todayStr = getChennaiDateParts().dateStr;
+    const cmrlValid = isFeedValidOnDate(transitDataCache.cmrl?.meta, todayStr);
+    const srrValid = isFeedValidOnDate(transitDataCache.suburban?.meta, todayStr);
+    if (!cmrlValid && !srrValid) {
+      const p = document.createElement('p');
+      p.className = 'transit-empty-text';
+      p.textContent = `${t('transit.nearbyOutdated')} — ${t('transit.nearbyOutdatedSub')}`;
+      nearbyStationsList.appendChild(p);
+      return;
+    }
+
+    const nearest = findNearestStations(
+      {
+        cmrl: cmrlValid ? transitDataCache.cmrl : null,
+        suburban: srrValid ? transitDataCache.suburban : null,
+      },
+      userLocation.lat,
+      userLocation.lon
+    );
+    if (nearest.length === 0) {
+      const p = document.createElement('p');
+      p.className = 'transit-empty-text';
+      p.textContent = t('transit.nearbyEmpty', { km: kmLabel });
+      nearbyStationsList.appendChild(p);
+      return;
+    }
+
+    nearest.forEach((st) => {
+      const row = document.createElement('div');
+      row.className = 'nearby-row';
+
+      const info = document.createElement('div');
+      info.className = 'nearby-row__info';
+      const nameEl = document.createElement('span');
+      nameEl.className = 'nearby-row__name';
+      nameEl.textContent = st.name;
+      const modeEl = document.createElement('span');
+      modeEl.className = 'nearby-row__mode';
+      modeEl.textContent = st.mode === 'metro'
+        ? t('transit.nearbyModeMetro')
+        : t('transit.nearbyModeRail');
+      info.append(nameEl, modeEl);
+
+      const distWrap = document.createElement('div');
+      distWrap.className = 'nearby-row__dist';
+      const distVal = document.createElement('strong');
+      distVal.textContent = formatStraightLineDistance(st.distanceMeters);
+      const distSub = document.createElement('span');
+      distSub.textContent = t('transit.nearbyWalkNote', {
+        dist: formatStraightLineDistance(st.distanceMeters),
+      }).replace(formatStraightLineDistance(st.distanceMeters), '').trim();
+      distWrap.append(distVal, distSub);
+
+      row.append(info, distWrap);
+      nearbyStationsList.appendChild(row);
+    });
+  }
+
+  function renderTransportPage() {
+    if (!transitDataCache) {
+      return;
+    }
+    const { cmrl, suburban } = transitDataCache;
+    const todayStr = getChennaiDateParts().dateStr;
+    const cmrlValid = isFeedValidOnDate(cmrl?.meta, todayStr);
+    const srrValid = isFeedValidOnDate(suburban?.meta, todayStr);
+    const asOfDate = formatDataAsOfDate(cmrl?.meta?.dataAsOf || suburban?.meta?.dataAsOf);
+
+    if (transportFreshnessBadge) {
+      if (!cmrlValid && !srrValid) {
+        transportFreshnessBadge.textContent = t('transit.outdatedBanner');
+        transportFreshnessBadge.classList.add('data-freshness--outdated');
+      } else {
+        transportFreshnessBadge.textContent = t('transit.dataAsOf', { date: asOfDate });
+        transportFreshnessBadge.classList.remove('data-freshness--outdated');
+      }
+    }
+
+    if (transportOutdatedBanner && transportOutdatedDetail) {
+      if (!cmrlValid || !srrValid) {
+        const start = cmrl?.meta?.calendarStart || suburban?.meta?.calendarStart || '';
+        const end = cmrl?.meta?.calendarEnd || suburban?.meta?.calendarEnd || '';
+        transportOutdatedDetail.textContent = t('transit.outdatedDetail', { start, end });
+        transportOutdatedBanner.hidden = false;
+      } else {
+        transportOutdatedBanner.hidden = true;
+      }
+    }
+
+    const q = transportSearchInput ? transportSearchInput.value : '';
+    renderLinesList(cmrlLinesList, cmrl, q, { outdated: !cmrlValid });
+    renderLinesList(suburbanLinesList, suburban, q, {
+      outdated: !srrValid,
+      showSuburbanNote: true,
+    });
+    renderNearbyStations();
+  }
+
+  async function ensureTransitLoaded() {
+    if (transitDataCache) {
+      renderTransportPage();
+      return transitDataCache;
+    }
+    if (transitLoadPromise) {
+      return transitLoadPromise;
+    }
+    if (transportLoadError) {
+      transportLoadError.hidden = true;
+    }
+
+    transitLoadPromise = loadAllTransitData()
+      .then((data) => {
+        transitDataCache = data;
+        renderTransportPage();
+        return data;
+      })
+      .catch((err) => {
+        transitLoadPromise = null;
+        if (transportLoadError && transportLoadErrorText) {
+          transportLoadErrorText.textContent = t('transit.loadError');
+          transportLoadError.hidden = false;
+        }
+        if (cmrlLinesList) {
+          cmrlLinesList.textContent = '';
+          const p = document.createElement('p');
+          p.className = 'transit-empty-text';
+          p.textContent = t('transit.loadError');
+          cmrlLinesList.appendChild(p);
+        }
+        if (suburbanLinesList) {
+          suburbanLinesList.textContent = '';
+          const p = document.createElement('p');
+          p.className = 'transit-empty-text';
+          p.textContent = t('transit.loadError');
+          suburbanLinesList.appendChild(p);
+        }
+        throw err;
+      });
+
+    return transitLoadPromise;
+  }
+
+  if (transportRetryBtn) {
+    transportRetryBtn.addEventListener('click', () => {
+      ensureTransitLoaded().catch(() => {});
+    });
+  }
+
+  if (transportSearchInput) {
+    transportSearchInput.addEventListener('input', () => {
+      const hasText = transportSearchInput.value.length > 0;
+      if (transportSearchClear) {
+        transportSearchClear.hidden = !hasText;
+      }
+      renderTransportPage();
+    });
+  }
+
+  if (transportSearchClear && transportSearchInput) {
+    transportSearchClear.addEventListener('click', () => {
+      transportSearchInput.value = '';
+      transportSearchClear.hidden = true;
+      renderTransportPage();
+      transportSearchInput.focus();
+    });
+  }
+
+  function syncTargetTimeRow() {
+    if (!travelTimeSelect || !targetTimeRow || !targetTimeLabel || !targetTimeInput) {
+      return;
+    }
+    const mode = travelTimeSelect.value;
+    if (mode === 'depart' || mode === 'arrive') {
+      targetTimeRow.hidden = false;
+      targetTimeLabel.textContent = mode === 'arrive'
+        ? t('transit.targetTimeArriveLabel')
+        : t('transit.targetTimeDepartLabel');
+      if (!targetTimeInput.value) {
+        targetTimeInput.value = getCurrentChennaiTimeHHMM();
+      }
+    } else {
+      targetTimeRow.hidden = true;
+    }
+  }
+
+  if (travelTimeSelect) {
+    travelTimeSelect.addEventListener('change', syncTargetTimeRow);
+    syncTargetTimeRow();
+  }
+
+  function renderTransitItineraries(result, transitData, timeMode) {
+    if (!routeResults) {
+      return;
+    }
+    routeResults.textContent = '';
+    routeMap?.clearTransitMarkers();
+
+    const asOfDate = formatDataAsOfDate(
+      transitData?.cmrl?.meta?.dataAsOf || transitData?.suburban?.meta?.dataAsOf
+    );
+
+    if (result.status === 'outdated') {
+      const start = transitData?.cmrl?.meta?.calendarStart || '';
+      const end = transitData?.cmrl?.meta?.calendarEnd || '';
+      renderResultCard(routeResults, {
+        iconClass: 'fas fa-triangle-exclamation',
+        title: t('transit.outdatedBanner'),
+        body: t('transit.outdatedDetail', { start, end }),
+      });
+      return;
+    }
+
+    if (result.status === 'no_nearby_station') {
+      renderResultCard(routeResults, {
+        iconClass: 'fas fa-person-walking',
+        title: t('transit.noNearbyStationTitle'),
+        body: t('transit.noNearbyStationBody', {
+          km: (APP_CONFIG.transit.plannerMaxWalkMeters / 1000).toFixed(1),
+        }),
+      });
+      return;
+    }
+
+    if (result.status === 'no_more_today' && result.firstTrain) {
+      const firstClock = formatSecondsClock(result.firstTrain.depSec);
+      renderResultCard(routeResults, {
+        iconClass: 'fas fa-moon',
+        title: t('transit.noMoreToday', { time: firstClock }),
+        body: `${t('transit.noMoreTodayAt', { station: result.firstTrain.stationName })} · ${t('transit.dataAsOf', { date: asOfDate })}`,
+      });
+      return;
+    }
+
+    if (result.status !== 'ok' || result.itineraries.length === 0) {
+      renderResultCard(routeResults, {
+        iconClass: 'fas fa-train',
+        title: t('transit.noRouteTitle'),
+        body: t('transit.noRouteBody'),
+      });
+      return;
+    }
+
+    // Meta bar: data freshness + holiday disclaimer + query time summary.
+    const metaBar = document.createElement('div');
+    metaBar.className = 'itinerary-meta-bar';
+    const metaTop = document.createElement('div');
+    metaTop.className = 'itinerary-meta-bar__top';
+    const freshSpan = document.createElement('span');
+    freshSpan.className = 'data-freshness';
+    freshSpan.textContent = t('transit.dataAsOf', { date: asOfDate });
+    metaTop.appendChild(freshSpan);
+
+    const summaryP = document.createElement('p');
+    summaryP.className = 'itinerary-meta-bar__note';
+    const queryClock = formatSecondsClock(result.querySec);
+    if (timeMode === 'arrive') {
+      summaryP.textContent = t('transit.resultsSummaryArrive', { time: queryClock });
+    } else if (timeMode === 'depart') {
+      summaryP.textContent = t('transit.resultsSummaryDepart', { time: queryClock });
+    } else {
+      summaryP.textContent = t('transit.resultsSummaryNow', { time: queryClock });
+    }
+
+    const holidayP = document.createElement('p');
+    holidayP.className = 'itinerary-meta-bar__note';
+    holidayP.textContent = t('transit.holidayNote');
+
+    metaBar.append(metaTop, summaryP, holidayP);
+    if (result.outdatedFeeds.length > 0) {
+      const exclP = document.createElement('p');
+      exclP.className = 'itinerary-meta-bar__note';
+      exclP.textContent = t('transit.outdatedFeedNote', {
+        feeds: result.outdatedFeeds.join(', '),
+      });
+      metaBar.appendChild(exclP);
+    }
+    routeResults.appendChild(metaBar);
+
+    result.itineraries.forEach((it) => {
+      const card = document.createElement('article');
+      card.className = 'itinerary-card';
+
+      const header = document.createElement('div');
+      header.className = 'itinerary-header';
+
+      const times = document.createElement('div');
+      times.className = 'itinerary-times';
+      const timeRange = document.createElement('strong');
+      timeRange.textContent = `${formatSecondsClock(it.depSec)} → ${formatSecondsClock(it.arrSec)}`;
+      const dur = document.createElement('span');
+      dur.className = 'itinerary-duration';
+      dur.textContent = formatDuration(it.durationSec);
+      times.append(timeRange, dur);
+
+      const badges = document.createElement('div');
+      badges.className = 'itinerary-badges';
+      const xferBadge = document.createElement('span');
+      xferBadge.className = 'itinerary-badge';
+      xferBadge.textContent = it.transfers === 0
+        ? t('transit.directBadge')
+        : t('transit.oneTransferBadge');
+      badges.appendChild(xferBadge);
+      if (it.hasPreviousDayTrip) {
+        const prevTag = document.createElement('span');
+        prevTag.className = 'itinerary-prev-day';
+        prevTag.textContent = t('transit.prevDayTag');
+        badges.appendChild(prevTag);
+      }
+
+      header.append(times, badges);
+
+      const legsWrap = document.createElement('div');
+      legsWrap.className = 'itinerary-legs';
+
+      if (it.originWalkMeters > 25) {
+        const walkIn = document.createElement('p');
+        walkIn.className = 'itinerary-walk-note';
+        const walkIcon = document.createElement('i');
+        walkIcon.className = 'fas fa-person-walking';
+        walkIcon.setAttribute('aria-hidden', 'true');
+        const walkText = document.createElement('span');
+        walkText.textContent = t('transit.walkToStation', {
+          dist: formatStraightLineDistance(it.originWalkMeters),
+          station: it.legs[0].fromName,
+        });
+        walkIn.append(walkIcon, walkText);
+        legsWrap.appendChild(walkIn);
+      }
+
+      it.legs.forEach((leg, legIdx) => {
+        if (legIdx > 0) {
+          const xferP = document.createElement('p');
+          xferP.className = 'itinerary-walk-note';
+          const xferIcon = document.createElement('i');
+          xferIcon.className = 'fas fa-right-left';
+          xferIcon.setAttribute('aria-hidden', 'true');
+          const xferText = document.createElement('span');
+          xferText.textContent = it.transferWalkMeters > 30
+            ? t('transit.transferWalk', {
+              dist: formatStraightLineDistance(it.transferWalkMeters),
+            })
+            : t('transit.transferSame');
+          xferP.append(xferIcon, xferText);
+          legsWrap.appendChild(xferP);
+        }
+
+        const legEl = document.createElement('div');
+        legEl.className = 'itinerary-leg';
+        legEl.style.borderLeftColor = leg.lineColor || '#2563eb';
+
+        const top = document.createElement('div');
+        top.className = 'itinerary-leg__top';
+        const pill = document.createElement('span');
+        pill.className = 'itinerary-line-pill';
+        pill.style.backgroundColor = leg.lineColor || '#2563eb';
+        pill.textContent = leg.lineName;
+        const routeSpan = document.createElement('span');
+        routeSpan.className = 'itinerary-leg__route';
+        routeSpan.textContent = `${leg.fromName} → ${leg.toName}`;
+        top.append(pill, routeSpan);
+
+        const detail = document.createElement('span');
+        detail.className = 'itinerary-leg__detail';
+        detail.textContent = `${formatSecondsClock(leg.depSec)} – ${formatSecondsClock(leg.arrSec)} · ${t('transit.stopsCount', { count: leg.stopsCount })}`;
+
+        legEl.append(top, detail);
+        legsWrap.appendChild(legEl);
+      });
+
+      if (it.destWalkMeters > 25) {
+        const walkOut = document.createElement('p');
+        walkOut.className = 'itinerary-walk-note';
+        const walkIcon = document.createElement('i');
+        walkIcon.className = 'fas fa-person-walking';
+        walkIcon.setAttribute('aria-hidden', 'true');
+        const lastLeg = it.legs[it.legs.length - 1];
+        const walkText = document.createElement('span');
+        walkText.textContent = t('transit.walkFromStation', {
+          dist: formatStraightLineDistance(it.destWalkMeters),
+          station: lastLeg.toName,
+        });
+        walkOut.append(walkIcon, walkText);
+        legsWrap.appendChild(walkOut);
+      }
+
+      const footer = document.createElement('div');
+      footer.className = 'itinerary-footer';
+      const farePill = document.createElement('span');
+      if (it.fareType === 'cmrl_standard' && it.fareINR !== null) {
+        farePill.className = 'itinerary-fare-pill';
+        farePill.textContent = t('transit.fareCmrlStandard', { fare: `₹${it.fareINR}` });
+      } else {
+        farePill.className = 'itinerary-fare-pill itinerary-fare-pill--unavailable';
+        farePill.textContent = t('transit.fareUnavailable');
+      }
+      footer.appendChild(farePill);
+
+      card.append(header, legsWrap, footer);
+      routeResults.appendChild(card);
+    });
+
+    const attrP = document.createElement('p');
+    attrP.className = 'itinerary-attribution';
+    attrP.textContent = `${t('transit.attributionPrefix')} (${t('transit.scheduledBadge')})`;
+    routeResults.appendChild(attrP);
+
+    // Pin stations from the top itinerary on MapLibre (straight-line pins, no fake road polyline).
+    if (routeMap) {
+      const topIt = result.itineraries[0];
+      const stationPins = [];
+      const seenPin = new Set();
+      for (const leg of topIt.legs) {
+        const feedObj = leg.feed === 'cmrl' ? transitData.cmrl : transitData.suburban;
+        const fromArr = feedObj.stations[leg.fromIdx];
+        const toArr = feedObj.stations[leg.toIdx];
+        if (fromArr && !seenPin.has(`${leg.feed}:${leg.fromIdx}`)) {
+          seenPin.add(`${leg.feed}:${leg.fromIdx}`);
+          stationPins.push({ name: fromArr[1], lat: fromArr[2], lon: fromArr[3], color: leg.lineColor });
+        }
+        if (toArr && !seenPin.has(`${leg.feed}:${leg.toIdx}`)) {
+          seenPin.add(`${leg.feed}:${leg.toIdx}`);
+          stationPins.push({ name: toArr[1], lat: toArr[2], lon: toArr[3], color: leg.lineColor });
+        }
+      }
+      routeMap.setTransitMarkers(stationPins);
+    }
+  }
+
   function setLocatingState(isBusy) {
     locatingInProgress = isBusy;
     [
       { el: homeLocBtn, idleKey: 'location.useMyLocation' },
       { el: plannerLocBtn, idleKey: 'location.useMyLocation' },
+      { el: transportUseLocBtn, idleKey: 'location.useMyLocation' },
       { el: safetyShareLocBtn, idleKey: 'share.locationButton' },
     ].forEach(({ el, idleKey }) => {
       if (!el) {
@@ -848,6 +1465,7 @@ function initAppFeatures() {
 
     clearLocationStatus(homeLocStatus);
     clearLocationStatus(plannerLocStatus);
+    clearLocationStatus(transportLocStatus);
     clearLocationStatus(safetyLocStatus);
     if (source === 'sheet-trip') {
       clearLocationStatus(sosLocStatus);
@@ -875,10 +1493,14 @@ function initAppFeatures() {
         };
         selectedPlaces.from = userPlace;
         fromAutocomplete.setValue(userPlace);
+        routeMap?.clearTransitMarkers();
         routeMap?.setMarker('from', userPlace);
       }
 
       syncShareAndContactsUI();
+      if (source === 'transport' || transitDataCache) {
+        renderNearbyStations();
+      }
       await refreshWeather(coords);
 
       if (source === 'sheet-trip') {
@@ -972,6 +1594,12 @@ function initAppFeatures() {
   if (plannerLocBtn) {
     plannerLocBtn.addEventListener('click', () => handleLocationTrigger('planner', plannerLocStatus));
   }
+  if (transportUseLocBtn) {
+    transportUseLocBtn.addEventListener('click', () => {
+      ensureTransitLoaded().catch(() => {});
+      handleLocationTrigger('transport', transportLocStatus);
+    });
+  }
   if (safetyShareLocBtn) {
     safetyShareLocBtn.addEventListener('click', () => handleLocationTrigger('safety', safetyLocStatus));
   }
@@ -988,6 +1616,7 @@ function initAppFeatures() {
       persist({ shareLocation: allowed }, true);
       clearLocationStatus(homeLocStatus);
       clearLocationStatus(plannerLocStatus);
+      clearLocationStatus(transportLocStatus);
       clearLocationStatus(safetyLocStatus);
       clearLocationStatus(sosLocStatus);
 
@@ -996,6 +1625,7 @@ function initAppFeatures() {
         lastKnownLocation = null;
         sosSheetLocation = null;
         sosSheetIsLastKnown = false;
+        renderNearbyStations();
         let clearedMarker = false;
         if (selectedPlaces.from && selectedPlaces.from.isUserLocation) {
           selectedPlaces.from = null;
@@ -1025,6 +1655,7 @@ function initAppFeatures() {
       selectedPlaces.to = prevFrom;
       fromAutocomplete.setValue(prevTo);
       toAutocomplete.setValue(prevFrom);
+      routeMap?.clearTransitMarkers();
       routeMap?.setBothMarkers(selectedPlaces.from, selectedPlaces.to);
       syncShareAndContactsUI();
       if (prevFrom || prevTo) {
@@ -1034,7 +1665,7 @@ function initAppFeatures() {
   }
 
   if (plannerForm && fromInput && toInput) {
-    plannerForm.addEventListener('submit', (event) => {
+    plannerForm.addEventListener('submit', async (event) => {
       event.preventDefault();
       const fromText = fromInput.value.trim();
       const toText = toInput.value.trim();
@@ -1051,6 +1682,7 @@ function initAppFeatures() {
       if (!selectedPlaces.from) {
         fromInput.classList.add('input-error');
         const msg = t('notify.plannerPickSuggestion', { field: t('planner.fieldFrom') });
+        routeMap?.clearTransitMarkers();
         renderResultCard(routeResults, {
           iconClass: 'fas fa-search-location',
           title: t('planner.previewUnavailable'),
@@ -1064,6 +1696,7 @@ function initAppFeatures() {
       if (!selectedPlaces.to) {
         toInput.classList.add('input-error');
         const msg = t('notify.plannerPickSuggestion', { field: t('planner.fieldTo') });
+        routeMap?.clearTransitMarkers();
         renderResultCard(routeResults, {
           iconClass: 'fas fa-search-location',
           title: t('planner.previewUnavailable'),
@@ -1074,25 +1707,73 @@ function initAppFeatures() {
         return;
       }
 
-      const modeLabel = t(MODE_LABEL_KEYS[prefs.preferredMode] || 'notify.modeAll');
-      const body = t('planner.placesPinnedBody', {
-        from: selectedPlaces.from.name,
-        to: selectedPlaces.to.name,
-        mode: modeLabel,
-      });
+      const selectedMode = prefs.preferredMode || 'all';
+      if (selectedMode === 'bus') {
+        routeMap?.clearTransitMarkers();
+        renderResultCard(routeResults, {
+          iconClass: 'fas fa-bus',
+          title: t('transit.busModeTitle'),
+          body: t('transit.busModeBody'),
+        });
+        return;
+      }
+      if (selectedMode === 'walk') {
+        routeMap?.clearTransitMarkers();
+        renderResultCard(routeResults, {
+          iconClass: 'fas fa-person-walking',
+          title: t('transit.walkModeTitle'),
+          body: t('transit.walkModeBody'),
+        });
+        return;
+      }
+
+      const timeMode = travelTimeSelect ? travelTimeSelect.value : 'now';
+      let targetTimeMinutes = null;
+      if (timeMode === 'depart' || timeMode === 'arrive') {
+        targetTimeMinutes = parseTimeInputMinutes(targetTimeInput?.value);
+        if (targetTimeMinutes === null) {
+          showNotification(t('transit.targetTimeInvalid'), 'warning');
+          targetTimeInput?.focus();
+          return;
+        }
+      }
 
       renderResultCard(routeResults, {
-        iconClass: 'fas fa-map-pin',
-        title: t('planner.placesPinnedTitle'),
-        body,
+        iconClass: 'fas fa-spinner fa-spin',
+        title: t('transit.loading'),
+        body: t('transit.scheduledBadge'),
       });
+
+      let transitData;
+      try {
+        transitData = await ensureTransitLoaded();
+      } catch {
+        routeMap?.clearTransitMarkers();
+        renderResultCard(routeResults, {
+          iconClass: 'fas fa-triangle-exclamation',
+          title: t('transit.loadError'),
+          body: t('transit.noRouteBody'),
+        });
+        return;
+      }
+
+      const result = planTransitRoutes(transitData, {
+        fromCoords: { lat: selectedPlaces.from.lat, lon: selectedPlaces.from.lon },
+        toCoords: { lat: selectedPlaces.to.lat, lon: selectedPlaces.to.lon },
+        modeFilter: selectedMode === 'metro' ? 'metro' : 'all',
+        timeMode,
+        targetTimeMinutes,
+      });
+
+      renderTransitItineraries(result, transitData, timeMode);
       showNotification(
         t('notify.plannerPinned', {
           from: selectedPlaces.from.name,
           to: selectedPlaces.to.name,
-          mode: modeLabel,
+          mode: t(MODE_LABEL_KEYS[selectedMode] || 'notify.modeAll'),
         }),
-        'info'
+        'info',
+        2500
       );
     });
   }
@@ -1101,9 +1782,13 @@ function initAppFeatures() {
   window.addEventListener('offline', syncShareAndContactsUI);
 
   syncShareAndContactsUI();
+
+  return {
+    ensureTransitLoaded,
+  };
 }
 
-function initQuickActions() {
+function initQuickActions(app) {
   document.addEventListener('click', (event) => {
     const actionBtn = event.target.closest('[data-action]');
     if (!actionBtn) {
@@ -1112,10 +1797,20 @@ function initQuickActions() {
 
     const action = actionBtn.getAttribute('data-action');
     if (action === 'nearby-stops') {
-      showNotification(t('notify.nearbySoon'), 'info');
+      showPage('transport');
+      app.ensureTransitLoaded().catch(() => {});
+      const card = document.getElementById('nearbyStationsCard');
+      if (card) {
+        window.requestAnimationFrame(() => {
+          card.scrollIntoView({ behavior: 'smooth', block: 'start' });
+          card.focus({ preventScroll: true });
+        });
+      }
+      showNotification(t('notify.nearbySoon'), 'info', 2500);
     } else if (action === 'view-transport') {
       showPage('transport');
-      showNotification(t('notify.transportEmpty'), 'info');
+      app.ensureTransitLoaded().catch(() => {});
+      showNotification(t('notify.transportEmpty'), 'info', 2500);
     } else if (action === 'safety-alerts') {
       showPage('safety');
       showNotification(t('notify.safetyInfo'), 'info');
@@ -1139,13 +1834,15 @@ function initKeyboardShortcuts() {
 function bootstrap() {
   renderEmergencyContacts();
   initAuthModal();
-  initAppFeatures();
-  initQuickActions();
+  const app = initAppFeatures();
+  initQuickActions(app);
   initKeyboardShortcuts();
   initNavigation({
     onPageChange: (pageName) => {
       if (pageName === 'planner') {
         ensurePlannerMap();
+      } else if (pageName === 'transport') {
+        app.ensureTransitLoaded().catch(() => {});
       }
     },
   });

@@ -14,9 +14,9 @@ TransportHub is a vanilla HTML / CSS / JavaScript web app built with Vite ES mod
 |---|---|
 | Login | Honest Phase 3 notice modal (no fake login); Guest Mode active |
 | Route Planner | Real Chennai map (OpenFreeMap + MapLibre GL JS) & Photon autocomplete with India filtering and From/To markers; turn-by-turn routing arrives in Phase 1b |
-| Bus, metro & suburban rail | Honest empty states for MTC / CMRL / SRR (Phase 5 GTFS) |
+| Bus, metro & suburban rail | CMRL Metro & Suburban/MRTS scheduled lines, search, and direct/1-transfer routing loaded lazily (`Phase 5a`, `18.21 kB` gzip); MTC buses deferred to `Phase 5b` |
 | Weather | Live Open-Meteo weather (2-decimal rounded coords, 15-min cache / max 5 entries, `< 3h` stale fallback) + 3-hour rain warning on Planner |
-| Nearby Stops | Honest Phase 5 notice (deferred to static Chennai GTFS; no direct public Overpass API calls from phones) |
+| Nearby Stops | Nearest CMRL Metro & Suburban/MRTS stations computed locally via Haversine straight-line distance (`Phase 5a`; zero Overpass calls) |
 | Home stats | Removed fabricated stats; replaced with honest Chennai Essentials (`112`, `₹0`, Guest Mode) |
 | Emergency numbers | Indian `tel:` numbers (`112`, `100`, `101`, `108`, `181`, `1098`) + `112` disclaimer |
 | Prices | `formatFareINR()` helper ready for `₹` fares |
@@ -151,12 +151,18 @@ TransportHub is a vanilla HTML / CSS / JavaScript web app built with Vite ES mod
 - [ ] Logged-in users report problems at a stop/route (poor lighting, harassment, crowding); shown on Safety page and map
 - [ ] Way to flag/remove false or abusive reports
 
-### Phase 5 – Chennai bus, metro & suburban rail data (1–3 weeks)
-- [ ] **Verify Transitous Chennai coverage** directly against the live Transitous API / feed config instead of assuming it
-- [ ] **Verify actual `ChennaiGTFS` file names** (e.g., Mobility Database lists `chennai-unified-gtfs.zip`) **and verify licence terms** before committing or redistributing any data
-- [ ] Build preprocessing script producing compact static JSON (routes, stops, schedules, fares where licensed)
-- [ ] Implement lightweight client-side direct + 1-transfer routing across MTC / CMRL / SRR
-- [ ] Populate Transport page lines, timetables, and service alerts (plus `/api/live-buses` if live feeds become available)
+### Phase 5a – Chennai CMRL Metro & Suburban/MRTS data (frontend only)
+- [x] Verify Transitous Chennai coverage directly (`0` MTC / `0` CMRL stops, `0` itineraries on T. Nagar → Central)
+- [x] Reject `ungalsoththu/ChennaiGTFS` (expired CMRL calendar `2021-12-31`, literal XSS payload in MTC `calendar.txt`, inactive feed); approve `reclaimchennai/ChennaiGTFS` (`chennai-one-feeds`, pinned commit `bd8fc2bf8bff4d58ba1ebc13e93939c8d1b59874`)
+- [x] Document ODbL v1.0 + GODL-India licence separately from MIT code in `public/data/DATA_LICENSE.md` and show attribution on Transport + `#privacy`
+- [x] Zero-dependency `scripts/build-transit-data.mjs` (reads PowerShell-extracted `.txt` files, RFC-4180 CSV parser + self-tests, HTML sanitiser, `>24:00:00` time parser, `frequencies.txt` expander)
+- [x] Output compact JSON (`cmrl.json`: `5.39 kB` gzip, `suburban.json`: `12.81 kB` gzip, total `18.21 kB` gzip), lazy-loaded & runtime-cached (`transit-data-v1`), NOT precached
+- [x] Transport page: CMRL Blue/Green/Green Direct + Suburban/MRTS corridors with search, freshness badge (`Data as of 17 Oct 2026 – scheduled times, not live`), `Public holiday timetables may differ`, outdated calendar suppression, and local Nearby Stations (no Overpass)
+- [x] Route Planner: direct + 1-transfer routing (today + yesterday post-midnight services), working `Depart at` / `Arrive by`, door-to-door ranking + walk feasibility check, straight-line walk estimates, CMRL exact fare label vs `Fare not available`, `No more scheduled trains today – first train at <time>`, and optional MapLibre station pins
+
+### Phase 5b – MTC bus data (later, separate approval)
+- [ ] Verify MTC GTFS feed freshness, licence, and size budget before bundling
+- [ ] Populate MTC bus routes, stops, and bus-mode planning (plus `/api/live-buses` if live feeds become available)
 
 ### Phase 6 – Installable phone app / PWA
 - [x] Web app manifest (`short_name: "TransportHub"`, `192×192`, `512×512`, `maskable`, `apple-touch-icon`, `#3b82f6`, `display: standalone`, generated via zero-dependency `scripts/generate-icons.mjs`)

@@ -147,9 +147,9 @@
                         <i class="fas fa-train"></i>
                     </div>
                     <div class="essential-content">
-                        <h3>Planned Coverage</h3>
-                        <span class="essential-value">MTC · CMRL · SRR</span>
-                        <span class="essential-note">Chennai GTFS (Phase 5)</span>
+                        <h3>Coverage (Phase 5a)</h3>
+                        <span class="essential-value">CMRL · SRR / MRTS</span>
+                        <span class="essential-note">MTC buses in Phase 5b</span>
                     </div>
                 </div>
                 <div class="essential-card">
@@ -218,13 +218,13 @@
                     </button>
                     <button type="button" class="action-card" data-action="nearby-stops">
                         <i class="fas fa-map-pin" aria-hidden="true"></i>
-                        <h3>Nearby Stops</h3>
-                        <p>Waits for Phase 5 Chennai GTFS data</p>
+                        <h3>Nearby Stations</h3>
+                        <p>Nearest CMRL &amp; suburban stations</p>
                     </button>
                     <button type="button" class="action-card" data-action="view-transport">
                         <i class="fas fa-broadcast-tower" aria-hidden="true"></i>
                         <h3>Transport</h3>
-                        <p>MTC, CMRL &amp; suburban rail overview</p>
+                        <p>CMRL metro &amp; suburban schedules</p>
                     </button>
                     <button type="button" class="action-card" data-action="safety-alerts">
                         <i class="fas fa-shield-alt" aria-hidden="true"></i>
@@ -239,41 +239,96 @@
         <section id="transportPage" class="page" aria-labelledby="transportHeading" hidden>
             <div class="page-header">
                 <h1 id="transportHeading">Chennai Transport</h1>
-                <p>Schedules, lines, weather, and service alerts</p>
+                <p>CMRL Metro &amp; Southern Railway Suburban / MRTS scheduled lines</p>
             </div>
 
-            <h2 class="sr-only">Transit lines, weather and alerts</h2>
+            <div class="transit-meta-bar" id="transportMetaBar">
+                <span class="data-freshness" id="transportFreshnessBadge">Loading Chennai schedule info…</span>
+                <span class="holiday-note">Public holiday timetables may differ</span>
+            </div>
+
+            <div class="outdated-banner" id="transportOutdatedBanner" role="alert" hidden>
+                <i class="fas fa-triangle-exclamation" aria-hidden="true"></i>
+                <div>
+                    <strong>Timetable may be outdated</strong>
+                    <p id="transportOutdatedDetail"></p>
+                </div>
+            </div>
+
+            <div class="transit-search-card">
+                <label for="transitSearchInput" class="transit-search-label">Search lines or stations</label>
+                <div class="autocomplete">
+                    <input
+                        type="search"
+                        id="transitSearchInput"
+                        placeholder="e.g. Guindy, Blue, Tambaram"
+                        autocomplete="off"
+                    >
+                    <button type="button" id="transitSearchClear" class="autocomplete-clear" aria-label="Clear transit search" hidden>&times;</button>
+                </div>
+            </div>
+
+            <div id="transportLoadError" class="location-status location-status--error transit-error-box" role="alert" hidden>
+                <span id="transportLoadErrorText"></span>
+                <button type="button" id="transportRetryBtn" class="btn-optin">Retry</button>
+            </div>
+
+            <h2 class="sr-only">Transit lines, nearby stations, weather and alerts</h2>
             <div class="transport-grid">
+                <article class="transport-card transport-card--wide" id="cmrlLinesCard">
+                    <div class="transport-header">
+                        <i class="fas fa-train-subway" aria-hidden="true"></i>
+                        <div class="transport-header__text">
+                            <h3>CMRL Metro</h3>
+                            <p class="transport-header__sub">Standard fares: ₹0–₹50 (QR/card discounts may apply)</p>
+                        </div>
+                    </div>
+                    <div class="transport-card__body" id="cmrlLinesList">
+                        <p class="transit-loading-text">Loading Chennai CMRL &amp; Suburban timetables…</p>
+                    </div>
+                </article>
+
+                <article class="transport-card transport-card--wide" id="suburbanLinesCard">
+                    <div class="transport-header">
+                        <i class="fas fa-train" aria-hidden="true"></i>
+                        <div class="transport-header__text">
+                            <h3>Suburban Rail / MRTS (SRR)</h3>
+                            <p class="transport-header__sub">Fare not available in this dataset</p>
+                        </div>
+                    </div>
+                    <div class="transport-card__body" id="suburbanLinesList">
+                        <p class="transit-loading-text">Loading Chennai CMRL &amp; Suburban timetables…</p>
+                    </div>
+                </article>
+
+                <article class="transport-card transport-card--wide" id="nearbyStationsCard" tabindex="-1">
+                    <div class="transport-header">
+                        <i class="fas fa-map-pin" aria-hidden="true"></i>
+                        <div class="transport-header__text">
+                            <h3>Nearby Stations</h3>
+                            <p class="transport-header__sub">Straight-line estimates calculated on your device (no Overpass calls)</p>
+                        </div>
+                        <button type="button" id="transportUseLocationBtn" class="location-btn location-btn--compact transport-header__btn">
+                            <i class="fas fa-location-crosshairs" aria-hidden="true"></i>
+                            <span>Use my location</span>
+                        </button>
+                    </div>
+                    <div class="transport-card__body">
+                        <div id="transportLocationStatus" class="location-status" aria-live="polite" hidden></div>
+                        <div id="nearbyStationsList" class="nearby-list">
+                            <p class="transit-empty-text">Tap &ldquo;Use my location&rdquo; to find the nearest CMRL Metro and Suburban/MRTS stations.</p>
+                        </div>
+                    </div>
+                </article>
+
                 <article class="transport-card">
                     <div class="transport-header">
                         <i class="fas fa-bus" aria-hidden="true"></i>
-                        <h3>MTC Buses</h3>
+                        <h3>MTC Buses (Phase 5b)</h3>
                     </div>
                     <div class="empty-state">
                         <i class="fas fa-clock" aria-hidden="true"></i>
-                        <p>No MTC routes or timetables loaded yet. Verified Chennai GTFS data will be connected in Phase 5.</p>
-                    </div>
-                </article>
-
-                <article class="transport-card">
-                    <div class="transport-header">
-                        <i class="fas fa-train-subway" aria-hidden="true"></i>
-                        <h3>CMRL Metro</h3>
-                    </div>
-                    <div class="empty-state">
-                        <i class="fas fa-clock" aria-hidden="true"></i>
-                        <p>No CMRL metro schedules loaded yet. Verified station data and fares arrive in Phase 5.</p>
-                    </div>
-                </article>
-
-                <article class="transport-card">
-                    <div class="transport-header">
-                        <i class="fas fa-train" aria-hidden="true"></i>
-                        <h3>Suburban Rail (SRR)</h3>
-                    </div>
-                    <div class="empty-state">
-                        <i class="fas fa-clock" aria-hidden="true"></i>
-                        <p>No Southern Railway suburban timetables loaded yet. Integration arrives in Phase 5.</p>
+                        <p>MTC bus routes and stops are intentionally deferred to Phase 5b so Phase 5a stays verified, compact, and reliable.</p>
                     </div>
                 </article>
 
@@ -307,10 +362,16 @@
                     </div>
                     <div class="empty-state">
                         <i class="fas fa-circle-info" aria-hidden="true"></i>
-                        <p>No active service alerts loaded.</p>
+                        <p>No live service alerts connected yet. Check CMRL / Southern Railway notices before travelling.</p>
                     </div>
                 </article>
             </div>
+
+            <p class="transit-attribution">
+                Data: <strong>reclaimchennai/ChennaiGTFS</strong> (ODbL + GODL-India). Code remains MIT. ·
+                <a class="footer-link" href="/data/DATA_LICENSE.md" target="_blank" rel="noopener noreferrer">View data licence &amp; credits</a> ·
+                <a class="footer-link" href="#privacy" data-page="privacy">Privacy &amp; credits</a>
+            </p>
         </section>
 
         <!-- Safety Page -->
@@ -447,7 +508,7 @@
         <section id="plannerPage" class="page" aria-labelledby="plannerHeading" hidden>
             <div class="page-header">
                 <h1 id="plannerHeading">Route Planner</h1>
-                <p>Search places in Chennai and pin them on the map (turn-by-turn routing arrives in Phase 1b)</p>
+                <p>Search places in Chennai for scheduled CMRL Metro &amp; Suburban/MRTS routes (MTC buses in Phase 5b)</p>
             </div>
 
             <h2 class="sr-only">Plan your Chennai journey</h2>
@@ -513,6 +574,10 @@
                             <option value="arrive">Arrive by specific time</option>
                         </select>
                     </div>
+                    <div class="form-group target-time-row" id="targetTimeRow" hidden>
+                        <label for="targetTime" id="targetTimeLabel">Depart at</label>
+                        <input type="time" id="targetTime" name="targetTime">
+                    </div>
                     <div class="form-group">
                         <span class="field-label" id="modeGroupLabel">Transport Mode</span>
                         <div class="transport-modes" role="group" aria-labelledby="modeGroupLabel">
@@ -566,7 +631,7 @@
                         <div class="empty-state empty-state--card">
                             <i class="fas fa-map-location-dot" aria-hidden="true"></i>
                             <h3>No route calculated yet</h3>
-                            <p>Select a starting point and destination to pin them on the Chennai map. Walking/driving routing arrives in Phase 1b (VPS + OpenRouteService), and Chennai GTFS transit routing follows in Phase 5.</p>
+                            <p>Select a starting point and destination to view scheduled CMRL Metro and Suburban/MRTS options (direct or 1 transfer). Walking/driving directions arrive in Phase 1b and MTC buses in Phase 5b.</p>
                         </div>
                     </div>
                 </div>
@@ -654,7 +719,7 @@
                         <li><strong>Preferences</strong> (<code>transporthub.prefs.v1</code>): preferred transport mode and your location opt-in setting.</li>
                         <li><strong>Trusted contacts</strong> (<code>transporthub.contacts.v1</code>): up to 3 names and Indian mobile numbers. Only add people who have agreed to be contacted. Their names and numbers stay on this phone.</li>
                         <li><strong>Weather cache</strong> (<code>transporthub.weather.v1</code>): up to 5 recent weather readings keyed by ~1 km rounded coordinates (15-minute cache, stale fallback capped at 3 hours).</li>
-                        <li><strong>Offline app shell</strong> (Service Worker): HTML, CSS, JavaScript, icons, and self-hosted fonts so Home, Safety, SOS, and emergency numbers work offline. Photon, Open-Meteo, and map tiles are not cached by the Service Worker.</li>
+                        <li><strong>Offline app shell</strong> (Service Worker): HTML, CSS, JavaScript, icons, and self-hosted fonts so Home, Safety, SOS, and emergency numbers work offline. Photon, Open-Meteo, and map tiles are not cached by the Service Worker. Static Chennai transit JSON files are runtime-cached (<code>transit-data-v1</code>) only after you open Transport, Nearby Stations, or Route Planner.</li>
                     </ul>
                 </article>
 
@@ -691,6 +756,17 @@
                 </article>
 
                 <article class="privacy-card">
+                    <h2>Transit data credits &amp; licence</h2>
+                    <p>TransportHub&rsquo;s <strong>source code</strong> is MIT-licensed. The <strong>Chennai CMRL Metro &amp; Suburban/MRTS timetable data</strong> bundled in <code>/data/</code> is licensed separately under <strong>ODbL v1.0</strong> and <strong>GODL-India</strong> — no MTC bus data is included in Phase 5a.</p>
+                    <ul class="privacy-list">
+                        <li>Source: <a class="footer-link" href="https://github.com/reclaimchennai/ChennaiGTFS/tree/chennai-one-feeds" target="_blank" rel="noopener noreferrer">reclaimchennai/ChennaiGTFS</a> (branch <code>chennai-one-feeds</code>, commit <code>bd8fc2bf8bff4d58ba1ebc13e93939c8d1b59874</code>)</li>
+                        <li>Licences: <a class="footer-link" href="https://opendatacommons.org/licenses/odbl/1-0/" target="_blank" rel="noopener noreferrer">ODbL v1.0</a> &amp; <a class="footer-link" href="https://www.data.gov.in/Government-Open-Data-License-India" target="_blank" rel="noopener noreferrer">GODL-India</a></li>
+                        <li>Full file hashes and attribution wording: <a class="footer-link" href="/data/DATA_LICENSE.md" target="_blank" rel="noopener noreferrer">DATA_LICENSE.md</a></li>
+                    </ul>
+                    <p class="privacy-updated">Scheduled times are loaded lazily on your device — not precached in the app shell and not sent to any third-party transit router.</p>
+                </article>
+
+                <article class="privacy-card">
                     <h2>Contact &amp; updates</h2>
                     <p>Questions or privacy requests: <a class="footer-link" href="mailto:psycbaka@gmail.com">psycbaka@gmail.com</a>.</p>
                     <p class="privacy-updated">Last updated: 20 December 2026</p>
@@ -712,7 +788,7 @@
     <footer class="app-footer">
         <div class="app-footer-inner">
             <p><strong>TransportHub</strong> — Free, non-commercial, open-source Chennai transit companion (MIT Licence).</p>
-            <p>Attributions: © OpenStreetMap contributors · OpenFreeMap · Photon · <a class="footer-link" href="https://open-meteo.com/" target="_blank" rel="noopener noreferrer">Open-Meteo</a> · Planned: Verified Chennai GTFS (Phase 5) · <a class="footer-link" href="#privacy" data-page="privacy">Privacy Policy</a></p>
+            <p>Attributions: © OpenStreetMap contributors · OpenFreeMap · Photon · <a class="footer-link" href="https://open-meteo.com/" target="_blank" rel="noopener noreferrer">Open-Meteo</a> · Transit data: <a class="footer-link" href="/data/DATA_LICENSE.md" target="_blank" rel="noopener noreferrer">reclaimchennai/ChennaiGTFS (ODbL + GODL-India)</a> · <a class="footer-link" href="#privacy" data-page="privacy">Privacy Policy</a></p>
         </div>
     </footer>
 

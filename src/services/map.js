@@ -110,10 +110,45 @@ export async function createRouteMap(containerEl, { onReady, onError } = {}) {
     from: null,
     to: null,
   };
+  let transitMarkers = [];
   const places = {
     from: null,
     to: null,
   };
+
+  function createStationMarkerElement(station) {
+    const el = document.createElement('div');
+    el.className = 'map-marker map-marker--station';
+    if (station.color) {
+      el.style.background = station.color;
+    }
+    el.setAttribute('role', 'img');
+    const label = t('planner.markerStationLabel', { name: station.name });
+    el.setAttribute('aria-label', label);
+    el.title = station.name;
+    return el;
+  }
+
+  function clearTransitMarkers() {
+    for (const m of transitMarkers) {
+      m.remove();
+    }
+    transitMarkers = [];
+  }
+
+  function setTransitMarkers(stations = []) {
+    clearTransitMarkers();
+    for (const st of stations) {
+      if (!Number.isFinite(st.lat) || !Number.isFinite(st.lon)) continue;
+      const m = new Marker({
+        element: createStationMarkerElement(st),
+        anchor: 'center',
+      })
+        .setLngLat([st.lon, st.lat])
+        .addTo(map);
+      transitMarkers.push(m);
+    }
+  }
 
   function fitMarkers() {
     const active = [places.from, places.to].filter(Boolean);
@@ -194,8 +229,9 @@ export async function createRouteMap(containerEl, { onReady, onError } = {}) {
   function destroy() {
     if (markers.from) markers.from.remove();
     if (markers.to) markers.to.remove();
+    clearTransitMarkers();
     map.remove();
   }
 
-  return { setMarker, setBothMarkers, fitMarkers, resize, destroy };
+  return { setMarker, setBothMarkers, setTransitMarkers, clearTransitMarkers, fitMarkers, resize, destroy };
 }

@@ -1,7 +1,7 @@
 export const APP_CONFIG = {
   name: 'TransportHub',
   version: '0.1.0',
-  apiBaseUrl: import.meta.env.VITE_API_BASE_URL || '/api',
+  apiBaseUrl: import.meta.env?.VITE_API_BASE_URL || '/api',
   city: {
     id: 'chennai',
     name: 'Chennai',
@@ -62,6 +62,18 @@ export const APP_CONFIG = {
     shareCoordDecimals: 5,
     osmPinBaseUrl: 'https://www.openstreetmap.org/',
   },
+  transit: {
+    cmrlUrl: '/data/cmrl.json',
+    suburbanUrl: '/data/suburban.json',
+    timeZone: 'Asia/Kolkata',
+    nearbyRadiusMeters: 3000,
+    nearbyLimit: 8,
+    plannerMaxWalkMeters: 2500,
+    maxCandidateStations: 3,
+    maxTransferWalkMeters: 450,
+    minTransferSeconds: 300,
+    maxItineraries: 4,
+  },
   emergencyNumbers: [
     { number: '112', labelKey: 'emergency.all', priority: true },
     { number: '100', labelKey: 'emergency.police' },
@@ -74,10 +86,10 @@ export const APP_CONFIG = {
     mapAndSearch: true,   // Phase 1a
     liveRouting: false,   // Phase 1b (needs VPS + ORS key)
     liveWeather: true,    // Phase 2 (Open-Meteo)
-    nearbyStops: false,   // Deferred to Phase 5 static Chennai GTFS
+    nearbyStops: true,    // Phase 5a (local CMRL + Suburban/MRTS GTFS)
     auth: false,          // Phase 3
     sosBasics: true,      // Phase 4a (frontend-only)
     safetyReports: false, // Phase 4b (needs Supabase)
-    gtfsData: false,      // Phase 5
+    gtfsData: true,       // Phase 5a (CMRL + Suburban/MRTS; MTC waits for 5b)
   },
 };
