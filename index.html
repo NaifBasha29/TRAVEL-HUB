@@ -283,8 +283,24 @@
                             <p class="transport-header__sub">Standard fares: ₹0–₹50 (QR/card discounts may apply)</p>
                         </div>
                     </div>
-                    <div class="transport-card__body" id="cmrlLinesList">
-                        <p class="transit-loading-text">Loading Chennai CMRL &amp; Suburban timetables…</p>
+                    <div class="transport-card__body transit-list--cmrl" id="cmrlLinesList">
+                        <p class="sr-only">Loading Chennai CMRL Metro lines…</p>
+                        <div class="transit-skeleton" aria-hidden="true">
+                            <div class="skeleton-accordion skeleton-accordion--open">
+                                <span class="skeleton-line skeleton-line--title"></span>
+                                <span class="skeleton-line skeleton-line--meta"></span>
+                                <div class="skeleton-chips">
+                                    <span class="skeleton-chip"></span>
+                                    <span class="skeleton-chip"></span>
+                                    <span class="skeleton-chip"></span>
+                                    <span class="skeleton-chip"></span>
+                                    <span class="skeleton-chip"></span>
+                                    <span class="skeleton-chip"></span>
+                                </div>
+                            </div>
+                            <div class="skeleton-accordion"></div>
+                            <div class="skeleton-accordion"></div>
+                        </div>
                     </div>
                 </article>
 
@@ -296,8 +312,16 @@
                             <p class="transport-header__sub">Fare not available in this dataset</p>
                         </div>
                     </div>
-                    <div class="transport-card__body" id="suburbanLinesList">
-                        <p class="transit-loading-text">Loading Chennai CMRL &amp; Suburban timetables…</p>
+                    <div class="transport-card__body transit-list--suburban" id="suburbanLinesList">
+                        <p class="sr-only">Loading Suburban Rail / MRTS corridors…</p>
+                        <div class="transit-skeleton" aria-hidden="true">
+                            <div class="skeleton-accordion"></div>
+                            <div class="skeleton-accordion"></div>
+                            <div class="skeleton-accordion"></div>
+                            <div class="skeleton-accordion"></div>
+                            <div class="skeleton-accordion"></div>
+                            <div class="skeleton-accordion"></div>
+                        </div>
                     </div>
                 </article>
 

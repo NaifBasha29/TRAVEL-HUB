@@ -1800,7 +1800,9 @@ a.essential-card:hover {
 .data-freshness {
     display: inline-flex;
     align-items: center;
+    justify-content: center;
     gap: 0.45rem;
+    min-height: 36px;
     padding: 0.4rem 0.85rem;
     border-radius: 999px;
     background: var(--color-primary-soft);
@@ -1921,6 +1923,81 @@ a.essential-card:hover {
     display: flex;
     flex-direction: column;
     gap: 0.75rem;
+}
+
+.transit-list--cmrl:not(.is-loaded) {
+    min-height: 400px;
+}
+
+.transit-list--suburban:not(.is-loaded) {
+    min-height: 520px;
+}
+
+@keyframes skeletonPulse {
+    0%, 100% {
+        opacity: 0.65;
+    }
+    50% {
+        opacity: 1;
+    }
+}
+
+.transit-skeleton {
+    display: flex;
+    flex-direction: column;
+    gap: 0.75rem;
+}
+
+.skeleton-accordion {
+    height: 56px;
+    border: 1px solid var(--color-border);
+    border-radius: 0.65rem;
+    background: linear-gradient(90deg, #f1f5f9 0%, #e2e8f0 50%, #f1f5f9 100%);
+    animation: skeletonPulse 1.4s ease-in-out infinite;
+}
+
+.skeleton-accordion--open {
+    height: auto;
+    min-height: 224px;
+    padding: 0.95rem;
+    background: var(--color-surface);
+    display: flex;
+    flex-direction: column;
+    gap: 0.6rem;
+    animation: none;
+}
+
+.skeleton-line {
+    display: block;
+    border-radius: 0.35rem;
+    background: #e2e8f0;
+    animation: skeletonPulse 1.4s ease-in-out infinite;
+}
+
+.skeleton-line--title {
+    width: 28%;
+    height: 16px;
+}
+
+.skeleton-line--meta {
+    width: 58%;
+    height: 12px;
+}
+
+.skeleton-chips {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 0.45rem;
+    padding-top: 0.45rem;
+    border-top: 1px solid #f1f5f9;
+}
+
+.skeleton-chip {
+    width: 96px;
+    height: 28px;
+    border-radius: 999px;
+    background: #e2e8f0;
+    animation: skeletonPulse 1.4s ease-in-out infinite;
 }
 
 .transit-loading-text,
@@ -2813,6 +2890,14 @@ a.essential-card:hover {
 
     .nearby-row__dist {
         text-align: left;
+    }
+
+    .transit-list--cmrl:not(.is-loaded) {
+        min-height: 809px;
+    }
+
+    .skeleton-accordion--open {
+        min-height: 625px;
     }
 
     .app-footer {

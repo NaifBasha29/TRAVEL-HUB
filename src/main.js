@@ -482,6 +482,7 @@ function renderLinesList(container, feed, query, { outdated, showSuburbanNote = 
     return;
   }
   container.textContent = '';
+  container.classList.add('is-loaded');
 
   if (outdated) {
     const p = document.createElement('p');
@@ -1123,6 +1124,7 @@ function initAppFeatures() {
         }
         if (cmrlLinesList) {
           cmrlLinesList.textContent = '';
+          cmrlLinesList.classList.add('is-loaded');
           const p = document.createElement('p');
           p.className = 'transit-empty-text';
           p.textContent = t('transit.loadError');
@@ -1130,6 +1132,7 @@ function initAppFeatures() {
         }
         if (suburbanLinesList) {
           suburbanLinesList.textContent = '';
+          suburbanLinesList.classList.add('is-loaded');
           const p = document.createElement('p');
           p.className = 'transit-empty-text';
           p.textContent = t('transit.loadError');
